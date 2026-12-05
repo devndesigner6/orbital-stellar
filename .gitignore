@@ -1,0 +1,12 @@
+/frontend/
+/orbitalHook/
+/subgraph/
+/.gitmodules
+**/node_modules/
+**/target/
+**/.next/
+**/.vercel/
+**/.env*
+!**/.env.example
+**/*.tsbuildinfo
+**/next-env.d.ts
