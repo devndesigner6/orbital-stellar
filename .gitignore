@@ -1,7 +1,3 @@
-/frontend/
-/orbitalHook/
-/subgraph/
-/.gitmodules
 **/node_modules/
 **/target/
 **/.next/

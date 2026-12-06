@@ -2,7 +2,11 @@
 
 Orbital is a stablecoin liquidity protocol built on Soroban. It lets users trade between USDC and PYUSD, supply liquidity in a concentration band, and verify activity in the Stellar explorer.
 
+[Open Orbital](https://orbital-stellar.vercel.app) · [Source code](https://github.com/devndesigner6/orbital-stellar)
+
 **Developer:** [Hemanth Peddada](https://hemanthme.in)
+
+The frontend retains the complete Orbital interface. Stellar wallet and pool integration into these screens is in progress.
 
 ## Product
 
@@ -13,10 +17,10 @@ Orbital is a stablecoin liquidity protocol built on Soroban. It lets users trade
 
 ## Run locally
 
-The site lives in `stellar-web/` and the contract in `soroban/`.
+The site lives in `frontend/` and the contract in `soroban/`.
 
 ```sh
-cd stellar-web
+cd frontend
 npm ci
 npm run dev
 ```
@@ -54,3 +58,9 @@ Each band prices a reserve basket on a shifted sphere. For a swap, the contract 
 The implementation supports up to eight distinct, seven-decimal assets that share a reference denomination. This release uses independent band books. Aggregation across bands, automated depeg protection and passkey transaction signing are future work. Use the contracts on Stellar Testnet while the end-to-end flow and protocol invariants are verified.
 
 [Stellar network docs](https://developers.stellar.org/docs/networks) · [Circle USDC](https://developers.stellar.org/docs/build/agentic-payments/x402#testnet-usdc) · [Paxos PYUSD](https://docs.paxos.com/guides/stablecoin/pyusd/testnet) · [Reflector](https://reflector.network/docs/interface)
+
+## Stellar Testnet deployment
+
+Pool contract `CBCXO56APYMDAIGNIYFMRFHTJPIOLE3HL4G4RZINDGR3M7ZNLGNXHWCY` was deployed on December 5, 2026. [Deployment receipt](https://stellar.expert/explorer/testnet/tx/85cb97e844b1cebf9d0befc907fba919c6eb3709578869f5213f92c5e1869dd8).
+
+Issuer-token funding and signed liquidity lifecycle receipts are pending.
