@@ -21,7 +21,7 @@ The site lives in `frontend/` and the contract in `soroban/`.
 
 ```sh
 cd frontend
-npm ci
+npm ci --legacy-peer-deps
 npm run dev
 ```
 
