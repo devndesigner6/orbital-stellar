@@ -1,8 +1,6 @@
 import { color, typography } from "@/constants";
 
-const TEAM = [
-  { name: "Ajay Odedra", role: "FOUNDER / ENGINEER", initial: "A" },
-  { name: "Hemanth Peddada", role: "DEVELOPER", initial: "H" },
+const TEAM = [  { name: "Hemanth Peddada", role: "DEVELOPER", initial: "H" },
 ];
 
 const CHAPTERS = [
