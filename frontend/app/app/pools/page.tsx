@@ -1,64 +1,16 @@
 "use client";
 
-import { color, typography } from "@/constants";
-import { PoolListHeader, PoolRow, PoolRowPlaceholder } from "@/components/app/pools/PoolRow";
-import { usePool } from "@/lib/hooks/usePool";
-import { ALL_POOLS, type PoolEntry } from "@/lib/crosschain";
-
-/// One row per deployed pool, each loading independently.
-///
-/// Within a chain, Orbital is a single N-asset book that many LPs share through
-/// ticks, which is why there is one row per pool and not one per pair. Across
-/// chains it is not: each chain has its own hook holding its own reserves, and
-/// the cross-chain settlers move orders between them without merging the books.
-///
-/// Each row owns its reads, so a slow or unreachable RPC delays only its own
-/// row instead of blanking the list.
-function PoolListItem({ entry }: { entry: PoolEntry }) {
-  const { pool, isError } = usePool(entry.address, { chainId: entry.chainId, withVolume: true });
-  if (pool) return <PoolRow pool={pool} />;
-  return <PoolRowPlaceholder entry={entry} failed={isError} />;
-}
+import Link from "next/link";
+import { color } from "@/constants";
+import { useStellar } from "@/components/providers/StellarProvider";
+import { BANDS, POOL, TOKENS, decimal } from "@/lib/stellar";
 
 export default function PoolsPage() {
-  return (
-    <section className="flex-1 flex flex-col py-8 sm:py-10">
-      {/* ── Hero ─────────────────────────────────────────────────── */}
-      <header className="flex flex-col gap-1.5 mb-7">
-        <h1
-          style={{
-            fontFamily: typography.h2.family,
-            fontSize: typography.h2.size,
-            lineHeight: typography.h2.lineHeight,
-            letterSpacing: typography.h2.letterSpacing,
-            fontWeight: 500,
-            color: color.textPrimary,
-          }}
-        >
-          Pools
-        </h1>
-        <p
-          style={{
-            fontFamily: typography.p2.family,
-            fontSize: typography.p2.size,
-            color: color.textMuted,
-            lineHeight: typography.p2.lineHeight,
-          }}
-        >
-          Multi-asset liquidity pools with capital-efficient ticks, keeping stablecoins at parity.
-        </p>
-      </header>
-
-      {/* ── List ─────────────────────────────────────────────────── */}
-      <div className="flex flex-col">
-        <PoolListHeader />
-        <div className="flex flex-col gap-px">
-          {/* Address alone is not unique across chains; key on both. */}
-          {ALL_POOLS.map((p) => (
-            <PoolListItem key={`${p.chainId}:${p.address}`} entry={p} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
+  const { bands, loading, error, refresh, ledger } = useStellar();
+  return <section className="py-10 flex-1" style={{ color: color.textPrimary }}>
+    <header className="mb-8"><h1 className="text-4xl tracking-tight mb-3">Pools</h1><p style={{ color: color.textMuted }}>USDC / PYUSD · Stellar Testnet{ledger ? ` · Ledger ${ledger.toLocaleString()}` : ""}</p></header>
+    {error && <p role="alert" style={{ color: color.error }}>{error} <button className="underline" onClick={() => void refresh()}>Retry</button></p>}
+    {loading && <p role="status">Reading pool reserves…</p>}
+    {bands && <div className="overflow-x-auto"><table className="w-full text-left border-collapse"><thead style={{ color: color.textMuted }}><tr className="border-b" style={{ borderColor: color.border }}>{["Pool", "Band", ...TOKENS.map((token) => `${token.symbol} reserves`), "LP shares", ""].map((label, index) => <th className="py-4 px-3 font-normal text-xs uppercase tracking-widest" key={index}>{label}</th>)}</tr></thead><tbody>{bands.map((state, index) => <tr key={index} className="border-b" style={{ borderColor: color.borderSubtle }}><td className="py-6 px-3"><Link className="underline" href={`/app/pool/${POOL}`}>USDC / PYUSD</Link></td><td className="px-3">{BANDS[index].title}</td>{state.reserves.map((amount, token) => <td className="px-3" key={token}>{decimal(amount)}</td>)}<td className="px-3">{decimal(state.shares)}</td><td className="px-3"><Link className="underline whitespace-nowrap" href={`/app/pool/${POOL}/add`}>Add liquidity ↗</Link></td></tr>)}</tbody></table></div>}
+  </section>;
 }

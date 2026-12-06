@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   authors: [{ name: "Hemanth Peddada", url: "https://hemanthme.in" }],
   keywords: [
     "Orbital", "Soroban contract", "stablecoin AMM", "concentrated liquidity",
-    "Stellar", "Stellar Testnet", "USDC", "USDS", "DAI", "DeFi", "N-asset AMM", "depeg isolation", "Paradigm Orbital",
+    "Stellar", "Stellar Testnet", "USDC", "PYUSD", "DeFi", "Soroban", "Reflector", "Paradigm Orbital",
   ],
   // `images` and `icons` are intentionally omitted: app/opengraph-image.tsx,
   // app/icon.svg and app/apple-icon.tsx are picked up by Next's file

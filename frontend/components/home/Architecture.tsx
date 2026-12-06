@@ -4,8 +4,8 @@ import { Emphasized } from "./Emphasized";
 
 const MONO = "var(--font-mono)";
 
-// Three real Base assets share one hook across three v4 pair pools.
-const TOKENS = ["USDC", "USDS", "DAI"] as const;
+// The deployed Soroban pool settles two issuer-provided assets.
+const TOKENS = ["USDC", "PYUSD"] as const;
 
 function pairs(toks: readonly string[]): string[] {
   const out: string[] = [];
@@ -61,19 +61,19 @@ export function Architecture() {
           letterSpacing="-0.04em"
           fontFamily={typography.h1.family}
           segments={[
-            { t: "Three pools", v: "on" },
+            { t: "Three bands", v: "on" },
             { t: ", ", v: "off" },
-            { t: "one hook", v: "on" },
+            { t: "one contract", v: "on" },
             { t: ".", v: "green" },
             " ",
-            { t: "Three stablecoins", v: "on" },
+            { t: "Two stablecoins", v: "on" },
             { t: " make ", v: "off" },
-            { t: "three trading pairs", v: "on" },
+            { t: "one trading pair", v: "on" },
             { t: ".", v: "green" },
             " ",
-            { t: "Every pair points at the same hook, which holds ", v: "off" },
-            { t: "one shared pool of reserves", v: "on" },
-            { t: ", so they all trade against the same liquidity", v: "off" },
+            { t: "Every band has its own reserves within ", v: "off" },
+            { t: "one Soroban contract", v: "on" },
+            { t: ", with explicit wallet authorization", v: "off" },
             { t: ".", v: "green" },
           ]}
         />
@@ -91,13 +91,13 @@ export function Architecture() {
             {[
               {
                 name: "Trader",
-                via: "swapExactTokensForTokens",
-                path: "→ v4 PoolManager.swap(poolKey) → beforeSwap returns the orbital delta",
+                via: "quote / swap",
+                path: "Simulate the quote, sign, then submit to Stellar",
               },
               {
                 name: "Liquidity Provider",
-                via: "addLiquidity / removeLiquidity",
-                path: "→ calls the hook directly; settles N tokens, mints ERC-6909 shares",
+                via: "deposit / withdraw",
+                path: "Transfer issuer assets and record proportional LP shares per band",
               },
             ].map((actor) => (
               <Box key={actor.name} className="px-5 py-5">
@@ -138,12 +138,12 @@ export function Architecture() {
           className="flex items-center justify-center py-2 border-t border-b border-dashed"
           style={{ borderColor: color.borderSubtle }}
         >
-          <span style={cap()}>{`trader swaps a pair · LP funds the hook  ↓`}</span>
+          <span style={cap()}>{`trader swaps assets · LP supplies a band`}</span>
         </div>
 
         {/* Layer 1: the pair pools */}
         <div className="px-5 pt-6 pb-7">
-          <span style={cap("pools")}>{`// ${PAIRS.length} v4 POOLS · PoolKey(currency0, currency1, hooks)`}</span>
+          <span style={cap("pools")}>{`// ${PAIRS.length} PAIR · ISSUER ASSET CONTRACTS`}</span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 mt-4">
             {PAIRS.map((p) => (
               <Box key={p} className="px-3 py-3 text-center">
@@ -168,7 +168,7 @@ export function Architecture() {
           className="flex items-center justify-center py-2 border-t border-b border-dashed"
           style={{ borderColor: color.borderSubtle }}
         >
-          <span style={cap("connector")}>{`all bind to one hook  ↓`}</span>
+          <span style={cap("connector")}>{`settlement through one Soroban contract`}</span>
         </div>
 
         {/* Layer 2: the hook (shared engine) */}
@@ -184,15 +184,15 @@ export function Architecture() {
                   fontWeight: 400,
                 }}
               >
-                OrbitalHook
+                OrbitalPool
               </span>
-              <span style={{ ...cap("hook"), color: color.accent }}>{`// SHARED SPHERE STATE`}</span>
+              <span style={{ ...cap("hook"), color: color.accent }}>{`// THREE INDEPENDENT BAND BOOKS`}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 mt-4">
               {[
-                ["beforeSwap", "intercepts every pair's swap, runs the orbital math"],
-                ["one reserve vector", "all pools read & write the same slot0"],
-                ["ERC-6909 shares", "soulbound LP positions, one id per tick"],
+                ["quote / swap", "reads reserves and solves the shifted-sphere output"],
+                ["band reserves", "Wide, Balanced and Tight each hold a reserve vector"],
+                ["LP shares", "persistent wallet and band share balances"],
               ].map(([t, d]) => (
                 <div key={t} className="border-t border-dashed pt-3" style={{ borderColor: color.borderSubtle }}>
                   <div
@@ -243,9 +243,9 @@ export function Architecture() {
                   fontWeight: 400,
                 }}
               >
-                Uniswap v4 PoolManager
+                Stellar Asset Contracts
               </span>
-              <span style={cap("custody")}>{`// SINGLETON · TOKEN CUSTODY`}</span>
+              <span style={cap("custody")}>{`// SEP-41 · AUTHORIZED TOKEN TRANSFERS`}</span>
             </div>
             <p
               style={{
@@ -257,8 +257,8 @@ export function Architecture() {
                 maxWidth: 640,
               }}
             >
-              Holds the real ERC-20 reserves and routes the unlock/settle flow. The hook never custodies tokens;
-              it tracks the abstract sphere and mints claim tokens against the manager.
+              The pool holds USDC and PYUSD through their Stellar Asset Contracts. Soroban verifies wallet
+              authorization before token transfers and records the reserve and share balances.
             </p>
           </Box>
         </div>
@@ -271,12 +271,12 @@ export function Architecture() {
           <span style={cap()}>{`// ONE SWAP, AT RUNTIME`}</span>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-2 mt-4">
             {[
-              "PoolManager.swap",
-              "unlock",
-              "beforeSwap",
-              "solve sphere · torus",
-              "BeforeSwapDelta",
-              "settle",
+              "simulateTransaction",
+              "wallet signature",
+              "OrbitalPool.swap",
+              "solve shifted sphere",
+              "minimum output",
+              "SEP-41 transfer",
             ].map((step, i, arr) => (
               <span key={step} className="inline-flex items-center gap-2">
                 <span

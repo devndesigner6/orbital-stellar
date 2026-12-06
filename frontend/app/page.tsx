@@ -6,7 +6,7 @@ import { Solution } from "@/components/home/Solution";
 import { Pillars } from "@/components/home/Pillars";
 import { Mechanics } from "@/components/home/Mechanics";
 import { Architecture } from "@/components/home/Architecture";
-import { PoolSim } from "@/components/home/PoolSim";
+import { LiveReserves } from "@/components/home/PoolSim";
 import { VsTable } from "@/components/home/VsTable";
 import { Deployed } from "@/components/home/Deployed";
 import { References } from "@/components/home/References";
@@ -22,7 +22,7 @@ export default function Home() {
         <Pillars />
         <Mechanics />
         <Architecture />
-        <PoolSim />
+        <LiveReserves />
         <VsTable />
         <Deployed />
         <References />

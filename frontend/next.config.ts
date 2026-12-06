@@ -16,7 +16,7 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "connect-src 'self' https:",
+      "connect-src 'self' https: wss://relay.walletconnect.com wss://relay.walletconnect.org",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",

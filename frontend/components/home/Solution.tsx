@@ -18,31 +18,17 @@ type Answer = {
 
 const ANSWERS: Answer[] = [
   {
-    n: "01",
-    kind: "GEOMETRY",
-    title: "Spherical",
-    tag: "N tokens · one reserve book",
-    tex: "\\lVert \\vec{r} - \\vec{x} \\rVert^{2} = r^{2}",
-    lede: "Reserves ride a sphere, not a hyperbola.",
-    points: [
-      "At the equal-price point every coin trades exactly 1:1",
-      "The curve only bends as the basket drifts off peg",
-      "Swaps stay O(1) however many coins are listed",
-    ],
+    n: "01", kind: "GEOMETRY", title: "Spherical", tag: "USDC / PYUSD",
+    tex: "\\sum_i (c-x_i)^2 = R^2",
+    lede: "Reserves follow a shifted sphere.",
+    points: ["The contract quotes trades from current band reserves", "Only the two traded reserve coordinates change", "Integer arithmetic rounds output down"],
     accent: colors.purple.hex,
   },
   {
-    n: "02",
-    kind: "TICKS",
-    title: "Bounded",
-    tag: "per-LP depeg plane",
-    tex: "\\textstyle\\sum_i x_i = k",
-    lede: "Each LP chooses the depeg they will hold.",
-    points: [
-      "Virtual reserves, generalised from Uniswap v3 to the N-sphere",
-      "Loss is capped at the bound the LP picked, by construction",
-      "N−1 assets keep trading 1:1 straight through a depeg",
-    ],
+    n: "02", kind: "CONCENTRATION", title: "Your depth", tag: "three independent bands",
+    tex: "c = f \\cdot \\overline{x}",
+    lede: "Choose the band you supply.",
+    points: ["Wide, Balanced and Tight use different concentration factors", "Each band maintains its own reserves and LP shares", "LPs redeem a proportional claim including retained swap fees"],
     accent: colors.green.hex,
   },
 ];
@@ -160,21 +146,9 @@ export function Solution() {
           letterSpacing="-0.04em"
           fontFamily={typography.h1.family}
           segments={[
-            { t: "Orbital does both at once", v: "on" },
-            { t: ".", v: "green" },
-            " ",
-            { t: "It comes down to the ", v: "off" },
-            { t: "shape of the curve", v: "on" },
-            { t: ": price N coins on a ", v: "off" },
-            { t: "sphere", v: "on" },
-            { t: " and the whole basket shares one book", v: "off" },
-            { t: ".", v: "green" },
-            " ",
-            { t: "Let each LP ", v: "off" },
-            { t: "cut it with a plane", v: "on" },
-            { t: " and depth lands at the peg, with a ", v: "off" },
-            { t: "bound on what they can lose", v: "on" },
-            { t: ".", v: "green" },
+            { t: "One curve", v: "on" }, { t: ". Your choice of depth. ", v: "off" },
+            { t: "USDC and PYUSD", v: "on" }, { t: " trade against the selected band's reserves. ", v: "off" },
+            { t: "Soroban", v: "on" }, { t: " enforces token transfers, share ownership and minimum outputs.", v: "off" },
           ]}
         />
       </div>

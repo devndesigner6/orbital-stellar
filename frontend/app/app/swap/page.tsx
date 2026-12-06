@@ -18,7 +18,7 @@ export default function SwapPage() {
         <AsciiBackground colorMode="dark" fontSize={9} asciiChars="@" showPattern isPlaying />
       </div>
 
-      <div className="relative z-10 w-full max-w-md">
+      <div className="relative z-10 w-full max-w-6xl">
         <SwapWidget />
       </div>
     </section>

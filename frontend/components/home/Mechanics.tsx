@@ -6,27 +6,9 @@ import { Tex } from "@/components/Tex";
 const MONO = "var(--font-mono)";
 
 const CARDS = [
-  {
-    n: "01",
-    title: "Sphere",
-    lede: "Reserves live on an N-dimensional sphere.",
-    tex: "\\lVert \\vec{r} - \\vec{x} \\rVert^{2} = r^{2}",
-    body: "All N coins share one surface. At the centre every pair trades 1:1, and the curve only bends as the basket drifts off peg.",
-  },
-  {
-    n: "02",
-    title: "Ticks",
-    lede: "Each LP picks a plane: its depeg tolerance.",
-    tex: "k_{\\min} \\le \\vec{1}\\cdot\\vec{x} \\le k_{\\max}",
-    body: "A plane cuts the sphere at a chosen depeg bound. Liquidity concentrates between that bound and the peg, so capital never sits idle outside its range.",
-  },
-  {
-    n: "03",
-    title: "Torus",
-    lede: "Stacked ticks consolidate into one torus.",
-    tex: "(\\alpha - r\\sqrt{n})^{2} + (w - s)^{2} = r_{\\text{int}}^{2}",
-    body: "Interior ticks fold into one torus. The pool tracks only Σx and Σx² in slot0, so a swap stays O(1) regardless of ticks or coins.",
-  },
+  { n: "01", title: "Sphere", lede: "The reserve curve determines output.", tex: "\\sum_i (c-x_i)^2 = R^2", body: "The shifted sphere prices swaps within one band. The contract solves the affected reserve coordinates using integer arithmetic and conservative rounding." },
+  { n: "02", title: "Bands", lede: "LPs choose a concentration factor.", tex: "f \\in \\{5,20,100\\}", body: "Each of three bands has its own reserve vector and LP shares. Deposits and withdrawals use proportional token amounts." },
+  { n: "03", title: "Settlement", lede: "Soroban verifies and settles the trade.", tex: "y \\ge y_{\\min}", body: "Wallet authorization, minimum output and a ledger deadline protect execution. The 1 bp input fee stays in the band's reserves." },
 ] as const;
 
 function MechanicsCard({ card }: { card: typeof CARDS[number] }) {
@@ -104,27 +86,9 @@ export function Mechanics() {
           letterSpacing="-0.04em"
           fontFamily={typography.h1.family}
           segments={[
-            { t: "The curve", v: "on" },
-            { t: " is built from ", v: "off" },
-            { t: "three shapes", v: "on" },
-            { t: ".", v: "green" },
-            " ",
-            { t: "A ", v: "off" },
-            { t: "sphere", v: "on" },
-            { t: " holds the reserves", v: "off" },
-            { t: ".", v: "green" },
-            " ",
-            { t: "A ", v: "off" },
-            { t: "plane", v: "on" },
-            { t: " marks each LP's range", v: "off" },
-            { t: ".", v: "green" },
-            " ",
-            { t: "A ", v: "off" },
-            { t: "torus", v: "on" },
-            { t: " folds them together, so a swap ", v: "off" },
-            { t: "costs the same to compute", v: "on" },
-            { t: " no matter how many coins or ticks", v: "off" },
-            { t: ".", v: "green" },
+            { t: "A sphere", v: "on" }, { t: " prices the reserves. ", v: "off" },
+            { t: "A band", v: "on" }, { t: " sets the concentration. ", v: "off" },
+            { t: "Your wallet", v: "on" }, { t: " authorizes settlement on Soroban.", v: "off" },
           ]}
         />
       </div>

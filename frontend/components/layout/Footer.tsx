@@ -1,6 +1,7 @@
 import { color, typography } from "@/constants";
 
-const TEAM = [  { name: "Hemanth Peddada", role: "DEVELOPER", initial: "H" },
+const TEAM = [
+  { name: "Hemanth Peddada", role: "DEVELOPER", initial: "H" },
 ];
 
 const CHAPTERS = [
@@ -25,7 +26,7 @@ const CHAPTERS = [
 const TOOLS = [
   { letter: "A", label: "Next.js + Stellar SDK" },
   { letter: "B", label: "Soroban" },
-  { letter: "C", label: "Figma" },
+  { letter: "C", label: "Reflector" },
 ];
 
 const LINKS = [

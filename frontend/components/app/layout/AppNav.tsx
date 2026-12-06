@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useAccount, useConnect, useConnectors, useDisconnect, useChainId, useSwitchChain } from "wagmi";
-import { CHAIN_IDS, PRIMARY_CHAIN_ID } from "@/lib/crosschain";
+import { useState } from "react";
+import { useStellar } from "@/components/providers/StellarProvider";
 import { color, typography } from "@/constants";
-import { List as Menu, X, MagnifyingGlass } from "@phosphor-icons/react";
+import { List as Menu, X } from "@phosphor-icons/react";
 
 const LINKS = [
   { href: "/app/swap",         label: "Swap"         },
@@ -21,30 +20,21 @@ function short(addr: string) {
 
 // Deterministic wallet avatar: a 2-stop gradient seeded by the address.
 function avatarGradient(addr: string) {
-  const a = addr.toLowerCase().replace("0x", "").padEnd(12, "0");
-  const h1 = parseInt(a.slice(0, 6), 16) % 360;
-  const h2 = parseInt(a.slice(6, 12), 16) % 360;
+  const seed = [...addr].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 0) >>> 0;
+  const h1 = seed % 360;
+  const h2 = (seed >>> 8) % 360;
   return `linear-gradient(135deg, hsl(${h1} 70% 56%), hsl(${h2} 72% 46%))`;
 }
 
 export function AppNav() {
   const pathname = usePathname();
-  const { address, isConnected } = useAccount();
-  const { connect, isPending }   = useConnect();
-  const connectors               = useConnectors();
-  const { disconnect }           = useDisconnect();
-  const chainId                  = useChainId();
-  const { switchChain }          = useSwitchChain();
-  const [isMounted, setIsMounted] = useState(false);
-  const [menuOpen, setMenuOpen]   = useState(false);
-
-  const [search, setSearch] = useState("");
-
-  useEffect(() => { setIsMounted(true); }, []);
-  useEffect(() => { setMenuOpen(false); }, [pathname]);
-
-  const showConnectedWallet = isMounted && isConnected && address;
-  const wrongChain = isMounted && isConnected && !(CHAIN_IDS as readonly number[]).includes(chainId);
+  const { owner: address, connect, disconnect } = useStellar();
+  const isConnected = !!address;
+  const [isPending, setPending] = useState(false);
+  const [walletError, setWalletError] = useState("");
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const menuOpen = menuPath === pathname;
+  const showConnectedWallet = isConnected && address;
 
   return (
     <>
@@ -101,62 +91,10 @@ export function AppNav() {
         <div className="flex-1" />
 
         <div className="flex items-center gap-2 shrink-0">
-          {/* Search */}
-          <label
-            className="hidden md:flex items-center gap-2 px-3 h-9 w-64"
-            style={{ backgroundColor: color.surface1 }}
-          >
-            <MagnifyingGlass size={13} color={color.textMuted} weight="regular" />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search pools, tokens…"
-              className="flex-1 bg-transparent outline-none min-w-0"
-              style={{
-                fontFamily: typography.p3.family,
-                fontSize: typography.p3.size,
-                letterSpacing: typography.p3.letterSpacing,
-                color: color.textPrimary,
-              }}
-            />
-            <span
-              style={{
-                fontFamily: typography.caption.family,
-                fontSize: "10px",
-                fontWeight: 500,
-                letterSpacing: "0.04em",
-                color: color.textMuted,
-                backgroundColor: color.surface2,
-                padding: "2px 6px",
-                lineHeight: 1.2,
-                borderRadius: 2,
-              }}
-            >
-              ⌘K
-            </span>
-          </label>
-
-          {wrongChain && (
-            <button
-              onClick={() => switchChain({ chainId: PRIMARY_CHAIN_ID })}
-              className="hidden sm:flex items-center h-9 px-3 hover:opacity-90 transition-opacity"
-              style={{
-                color: color.error,
-                backgroundColor: `${color.error}1f`,
-                fontFamily: typography.caption.family,
-                fontSize: "11px",
-                fontWeight: 500,
-                letterSpacing: "0.02em",
-                cursor: "pointer",
-              }}
-            >
-              Wrong network, switch
-            </button>
-          )}
           {showConnectedWallet ? (
             <button
               onClick={() => disconnect()}
+              aria-label={`Disconnect ${"Stellar"} wallet ${short(address)}`}
               className="flex items-center gap-2 h-9 px-3 hover:bg-(--color-surface-3) transition-colors"
               style={{
                 color: color.textPrimary,
@@ -176,10 +114,10 @@ export function AppNav() {
             </button>
           ) : (
             <button
-              onClick={() => {
-                const connector =
-                  connectors.find(c => c.type === "injected") ?? connectors[0];
-                if (connector) connect({ connector });
+              onClick={async () => {
+                setPending(true); setWalletError("");
+                try { await connect(); } catch (error) { setWalletError(error instanceof Error ? error.message : "Wallet connection failed."); }
+                finally { setPending(false); }
               }}
               disabled={isPending}
               className="flex items-center h-9 px-4"
@@ -194,14 +132,16 @@ export function AppNav() {
                 whiteSpace: "nowrap",
               }}
             >
-              {isPending ? "Connecting…" : "Connect"}
+              {isPending ? "Connecting…" : "Connect Wallet"}
             </button>
           )}
 
           <button
             className="sm:hidden flex items-center justify-center w-9 h-9"
-            onClick={() => setMenuOpen(v => !v)}
+            onClick={() => setMenuPath(menuOpen ? null : pathname)}
             aria-label="Toggle menu"
+            aria-expanded={menuOpen}
+            aria-controls="app-mobile-menu"
           >
             {menuOpen
               ? <X size={16} color={color.textPrimary} weight="regular" />
@@ -210,25 +150,14 @@ export function AppNav() {
         </div>
       </nav>
 
+
+      {walletError && <p role="alert" className="px-4 md:px-12 py-2" style={{ color: color.error }}>{walletError}</p>}
       {menuOpen && (
         <div
+          id="app-mobile-menu"
           className="sm:hidden fixed top-14 left-0 right-0 z-50 px-4 md:px-12 py-4"
           style={{ backgroundColor: color.bg }}
         >
-          {wrongChain && (
-            <button
-              onClick={() => { switchChain({ chainId: PRIMARY_CHAIN_ID }); setMenuOpen(false); }}
-              className="w-full text-left py-3"
-              style={{
-                color: color.error,
-                fontFamily: typography.p2.family,
-                fontSize: typography.p2.size,
-                cursor: "pointer",
-              }}
-            >
-              ⚠ Wrong network, tap to switch
-            </button>
-          )}
           {LINKS.map(({ href, label }) => {
             const active =
               pathname === href ||
@@ -237,6 +166,7 @@ export function AppNav() {
               <Link
                 key={href}
                 href={href}
+                onClick={() => setMenuPath(null)}
                 className="flex items-center py-3"
                 style={{
                   fontFamily: typography.p2.family,
@@ -254,3 +184,4 @@ export function AppNav() {
     </>
   );
 }
+

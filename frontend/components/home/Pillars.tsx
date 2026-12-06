@@ -13,33 +13,9 @@ type Pillar = {
 };
 
 const PILLARS: Pillar[] = [
-  {
-    n: "01",
-    tag: "EXECUTION",
-    title: "Low slippage",
-    lede: "While the coins hold their peg, trades barely move the price.",
-    body: "Every LP packs their liquidity right around the peg, where stablecoins actually trade, so prices stay tight even on large orders, not just small ones.",
-    metric: { value: "< 1", unit: "bps", caption: "price impact at peg, p=0.99" },
-    accent: colors.green.hex,
-  },
-  {
-    n: "02",
-    tag: "DENSITY",
-    title: "High capital efficiency",
-    lede: "A dollar here does the work of about 154 in an ordinary pool.",
-    body: "All the liquidity sits in one pool across every asset: none split between separate pairs, and none left idle outside its range.",
-    metric: { value: "154", unit: "×", caption: "vs flat sphere, N = 5" },
-    accent: colors.purple.hex,
-  },
-  {
-    n: "03",
-    tag: "RESILIENCE",
-    title: "Automatic depeg isolation",
-    lede: "If one coin breaks its peg, the rest keep trading normally.",
-    body: "The broken coin is walled off automatically. The pool doesn't drain into it, and the healthy coins stay liquid against each other.",
-    metric: { value: "N − 1", unit: "assets", caption: "stay live through a depeg" },
-    accent: colors.yellow.hex,
-  },
+  { n: "01", tag: "EXECUTION", title: "Contract quotes", lede: "Know the output before you sign.", body: "Quotes use the selected band's actual reserves. The transaction enforces your minimum output and a ledger deadline.", metric: { value: "1", unit: "bp", caption: "swap fee, rounded up" }, accent: colors.green.hex },
+  { n: "02", tag: "DENSITY", title: "Choose your depth", lede: "Three concentration factors. Separate reserve books.", body: "Wide, Balanced and Tight let LPs select a reserve curve. Fees remain in each band and belong to its share holders.", metric: { value: "3", unit: "bands", caption: "5 / 20 / 100 concentration factors" }, accent: colors.purple.hex },
+  { n: "03", tag: "TRANSPARENCY", title: "Verify every step", lede: "Wallet signatures and public Stellar receipts.", body: "Inspect token contracts, reserves and your proportional LP claim. Reflector provides an independent USD reference when a feed is available.", metric: { value: "7", unit: "decimals", caption: "USDC and PYUSD precision" }, accent: colors.yellow.hex },
 ];
 
 export function Pillars() {
@@ -71,24 +47,8 @@ export function Pillars() {
           fontFamily={typography.h2.family}
           maxWidth="58ch"
           segments={[
-            { t: "Three things", v: "on" },
-            { t: " make Orbital work", v: "off" },
-            { t: ".", v: "green" },
-            " ",
-            { t: "Trades stay cheap", v: "on" },
-            { t: " while the coins hold their peg", v: "off" },
-            { t: ".", v: "green" },
-            " ",
-            { t: "Liquidity stays dense", v: "on" },
-            { t: " across every asset", v: "off" },
-            { t: ".", v: "green" },
-            " ",
-            { t: "And if one coin ", v: "off" },
-            { t: "breaks", v: "on" },
-            { t: ", it gets ", v: "off" },
-            { t: "walled off", v: "on" },
-            { t: " before it can drain the pool", v: "off" },
-            { t: ".", v: "green" },
+            { t: "Depth you choose", v: "on" }, { t: ". Quotes you can inspect. ", v: "off" },
+            { t: "Transactions you sign", v: "on" }, { t: ". Reserves you can verify on Stellar.", v: "off" },
           ]}
         />
       </div>

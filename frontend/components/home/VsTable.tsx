@@ -12,7 +12,7 @@ type Row = {
 const ROWS: Row[] = [
   {
     property: "Assets per pool",
-    values: ["2", "2–8 (fixed)", "2–8 (fixed)", "N (≥ 2)"],
+    values: ["2", "2–8 (fixed)", "2–8 (fixed)", "2 deployed (up to 8)"],
     highlights: [false, false, false, true],
   },
   {
@@ -21,33 +21,33 @@ const ROWS: Row[] = [
     highlights: [true, false, false, true],
   },
   {
-    property: "Per-LP depeg range",
-    values: ["n/a", "No", "No", "Yes"],
+    property: "LP concentration choice",
+    values: ["Per-pair ranges", "Pool-wide", "Pool-wide", "Three band books"],
     highlights: [false, false, false, true],
   },
   {
-    property: "Depeg drains pool",
-    values: ["n/a", "Yes", "Yes", "Isolated"],
+    property: "Quote protection",
+    values: ["Minimum output", "Minimum output", "Minimum output", "Minimum output + deadline"],
     highlights: [false, false, false, true],
   },
   {
     property: "Capital efficiency at peg",
-    values: ["High (pair)", "~1–2× flat", "~1–2× flat", "~154× flat, N=5"],
+    values: ["High (pair)", "~1–2× flat", "~1–2× flat", "Band-dependent"],
     highlights: [false, false, false, true],
   },
   {
-    property: "TWAP oracle",
-    values: ["Yes", "No", "Yes", "Roadmap"],
+    property: "Price reference",
+    values: ["TWAP", "Pool-dependent", "Pool-dependent", "Reflector USD feeds"],
     highlights: [true, false, true, false],
   },
   {
     property: "LP position type",
-    values: ["NFT (721)", "LP token", "LP token", "ERC-6909"],
+    values: ["NFT (721)", "LP token", "LP token", "Soroban band shares"],
     highlights: [false, false, false, true],
   },
   {
     property: "Venue",
-    values: ["Standalone", "Standalone", "Standalone", "Uniswap v4 hook"],
+    values: ["Standalone", "Standalone", "Standalone", "Soroban contract"],
     highlights: [false, false, false, true],
   },
 ];

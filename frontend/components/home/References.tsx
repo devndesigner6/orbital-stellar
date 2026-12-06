@@ -11,10 +11,10 @@ const REFS = [
   },
   {
     n: "02",
-    authors: "Adams, Salem, Zinsmeister, Keefer, Robinson",
-    title: "Uniswap v4 Core",
+    authors: "Stellar Development Foundation",
+    title: "Soroban smart contracts",
     year: "2025",
-    href: "https://docs.uniswap.org/contracts/v4/overview",
+    href: "https://developers.stellar.org/docs/build/smart-contracts",
   },
   {
     n: "03",

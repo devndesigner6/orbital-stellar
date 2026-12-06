@@ -7,11 +7,11 @@ export function AppFooter() {
       className="shrink-0 flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 md:px-12"
     >
       <Link
-        href="/#base"
+        href="/#stellar"
         className="w-full underline underline-offset-4"
         style={{ fontFamily: "var(--font-mono)", fontSize: "10px", letterSpacing: "0.06em", color: color.textSecondary }}
       >
-        Base Mainnet
+        Stellar Testnet
       </Link>
       <span
         style={{
@@ -21,7 +21,7 @@ export function AppFooter() {
           color: color.textMuted,
         }}
       >
-        USDC · USDS · DAI
+        USDC · PYUSD
       </span>
       <span
         style={{
