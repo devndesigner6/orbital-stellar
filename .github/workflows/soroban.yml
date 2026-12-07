@@ -1,0 +1,25 @@
+name: Soroban contract
+
+on:
+  push:
+    paths:
+      - 'soroban/**'
+      - '.github/workflows/soroban.yml'
+  pull_request:
+    paths:
+      - 'soroban/**'
+      - '.github/workflows/soroban.yml'
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: soroban
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - run: cargo test --lib --locked
+      - run: cargo build --release --target wasm32v1-none --locked
