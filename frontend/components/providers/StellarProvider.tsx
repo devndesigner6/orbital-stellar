@@ -3,11 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { poolState, receipt, server, walletState, type Band } from "@/lib/stellar";
 import { connectWallet, disconnectWallet } from "@/lib/stellar-wallet";
+import { receiptsForOwner, storedReceipts, type TransactionReceipt } from "@/lib/stellar-receipts";
 
-type Transaction = { hash: string; owner: string; action: string; time: number; status: string };
 type State = {
   owner: string; bands: Band[] | null; wallet: Awaited<ReturnType<typeof walletState>> | null;
-  ledger: number | null; loading: boolean; error: string; transactions: Transaction[];
+  ledger: number | null; loading: boolean; error: string; transactions: TransactionReceipt[];
   connect: () => Promise<void>; disconnect: () => void; refresh: () => Promise<void>;
   submit: (action: string, send: () => Promise<string>) => Promise<string>;
 };
@@ -21,13 +21,10 @@ export function StellarProvider({ children }: { children: React.ReactNode }) {
   const [ledger, setLedger] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [transactions, setTransactions] = useState<Transaction[]>(() => {
+  const [transactions, setTransactions] = useState<TransactionReceipt[]>(() => {
     if (typeof window === "undefined") return [];
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(STORAGE) ?? "[]");
-      if (Array.isArray(saved)) return saved.filter((row) => typeof row?.hash === "string" && /^[a-f0-9]{64}$/.test(row.hash) && typeof row.owner === "string" && typeof row.action === "string" && typeof row.time === "number" && Number.isFinite(row.time) && typeof row.status === "string").slice(0, 100);
-    } catch { /* Ignore an unreadable browser cache. */ }
-    return [];
+    try { return storedReceipts(localStorage.getItem(STORAGE)); }
+    catch { return []; }
   });
   const generation = useRef(0);
   const active = useRef(false);
@@ -52,7 +49,7 @@ export function StellarProvider({ children }: { children: React.ReactNode }) {
     return () => { clearInterval(timer); invalidateReads(); };
   }, [refresh, invalidateReads]);
 
-  const update = useCallback((transaction: Transaction) => {
+  const update = useCallback((transaction: TransactionReceipt) => {
     setTransactions((old) => {
       const next = [transaction, ...old.filter((row) => row.hash !== transaction.hash)].slice(0, 100);
       try { localStorage.setItem(STORAGE, JSON.stringify(next)); } catch { /* Receipts remain accessible in the explorer. */ }
@@ -74,7 +71,7 @@ export function StellarProvider({ children }: { children: React.ReactNode }) {
     } finally { active.current = false; }
   }
 
-  return <Context.Provider value={{ owner, bands, wallet, ledger, loading, error, transactions,
+  return <Context.Provider value={{ owner, bands, wallet, ledger, loading, error, transactions: receiptsForOwner(transactions, owner),
     connect: async () => {
       if (active.current) throw new Error("A wallet request is already in progress.");
       active.current = true;

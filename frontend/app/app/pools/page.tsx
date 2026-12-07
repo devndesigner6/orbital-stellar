@@ -1,16 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { color } from "@/constants";
+import { ArrowUpRight } from "@phosphor-icons/react";
+import { color, typography } from "@/constants";
 import { useStellar } from "@/components/providers/StellarProvider";
+import { TokenIcon } from "@/components/app/shared/TokenIcon";
 import { BANDS, POOL, TOKENS, decimal } from "@/lib/stellar";
 
 export default function PoolsPage() {
   const { bands, loading, error, refresh, ledger } = useStellar();
-  return <section className="py-10 flex-1" style={{ color: color.textPrimary }}>
-    <header className="mb-8"><h1 className="text-4xl tracking-tight mb-3">Pools</h1><p style={{ color: color.textMuted }}>USDC / PYUSD · Stellar Testnet{ledger ? ` · Ledger ${ledger.toLocaleString()}` : ""}</p></header>
-    {error && <p role="alert" style={{ color: color.error }}>{error} <button className="underline" onClick={() => void refresh()}>Retry</button></p>}
-    {loading && <p role="status">Reading pool reserves…</p>}
-    {bands && <div className="overflow-x-auto"><table className="w-full text-left border-collapse"><thead style={{ color: color.textMuted }}><tr className="border-b" style={{ borderColor: color.border }}>{["Pool", "Band", ...TOKENS.map((token) => `${token.symbol} reserves`), "LP shares", ""].map((label, index) => <th className="py-4 px-3 font-normal text-xs uppercase tracking-widest" key={index}>{label}</th>)}</tr></thead><tbody>{bands.map((state, index) => <tr key={index} className="border-b" style={{ borderColor: color.borderSubtle }}><td className="py-6 px-3"><Link className="underline" href={`/app/pool/${POOL}`}>USDC / PYUSD</Link></td><td className="px-3">{BANDS[index].title}</td>{state.reserves.map((amount, token) => <td className="px-3" key={token}>{decimal(amount)}</td>)}<td className="px-3">{decimal(state.shares)}</td><td className="px-3"><Link className="underline whitespace-nowrap" href={`/app/pool/${POOL}/add`}>Add liquidity ↗</Link></td></tr>)}</tbody></table></div>}
+  const total = TOKENS.map((_, token) => bands?.reduce((sum, band) => sum + band.reserves[token], 0n));
+
+  return <section className="flex-1 py-8 sm:py-10" style={{ color: color.textPrimary }}>
+    <header className="mb-9">
+      <p className="mb-3 font-mono text-[11px] uppercase tracking-widest" style={{ color: color.textMuted }}>Orbital / Stellar Testnet</p>
+      <h1 style={{ fontFamily: typography.h1.family, letterSpacing: typography.h1.letterSpacing }} className="text-[40px] leading-none mb-3">Pools</h1>
+      <p className="max-w-xl text-sm leading-6" style={{ color: color.textMuted }}>One shared asset basket. Choose the concentration band that fits your liquidity strategy.</p>
+    </header>
+
+    <div className="grid gap-px md:grid-cols-3 mb-10" style={{ backgroundColor: color.borderSubtle }}>
+      <div className="p-5" style={{ backgroundColor: color.surface1 }}>
+        <p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Pool</p>
+        <div className="flex items-center gap-2">{TOKENS.map((token) => <TokenIcon key={token.symbol} symbol={token.symbol} size={24} />)}<span className="ml-2 text-lg">USDC / PYUSD</span></div>
+      </div>
+      {TOKENS.map((token, index) => <div className="p-5" style={{ backgroundColor: color.surface1 }} key={token.symbol}>
+        <p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Total {token.symbol} reserves</p>
+        <p className="font-mono text-xl tabular-nums">{total[index] === undefined ? "Reading…" : decimal(total[index])}</p>
+      </div>)}
+    </div>
+
+    <div className="flex justify-between items-end gap-4 mb-4">
+      <div><h2 className="text-xl">Concentration bands</h2><p className="text-xs mt-1" style={{ color: color.textMuted }}>{ledger ? `Stellar ledger ${ledger.toLocaleString()}` : "Live Soroban state"}</p></div>
+      <button onClick={() => void refresh()} className="text-xs underline underline-offset-4" disabled={loading}>Refresh</button>
+    </div>
+    {error && <p role="alert" className="py-4" style={{ color: color.error }}>{error}</p>}
+    {loading && <p role="status" className="py-5 text-sm" style={{ color: color.textMuted }}>Reading pool reserves…</p>}
+    {bands && <div className="border-t" style={{ borderColor: color.border }}>
+      {bands.map((state, index) => <Link href={`/app/pool/${POOL}`} key={BANDS[index].id} className="grid grid-cols-2 md:grid-cols-[minmax(180px,2fr)_repeat(3,minmax(120px,1fr))_28px] items-center gap-4 py-5 border-b transition-colors hover:bg-(--color-surface-1)" style={{ borderColor: color.borderSubtle }}>
+        <div><p className="text-base">{BANDS[index].title}</p><p className="text-xs mt-1" style={{ color: color.textMuted }}>Factor {BANDS[index].factor} · {state.shares > 0n ? "Active" : "Awaiting liquidity"}</p></div>
+        {state.reserves.map((amount, token) => <div className="text-right md:text-left" key={TOKENS[token].symbol}><p className="font-mono text-sm tabular-nums">{decimal(amount)}</p><p className="text-[10px] uppercase tracking-widest" style={{ color: color.textMuted }}>{TOKENS[token].symbol}</p></div>)}
+        <div className="hidden md:block"><p className="font-mono text-sm tabular-nums">{decimal(state.shares)}</p><p className="text-[10px] uppercase tracking-widest" style={{ color: color.textMuted }}>LP shares</p></div>
+        <ArrowUpRight className="hidden md:block" size={18} />
+      </Link>)}
+    </div>}
+    <Link href={`/app/pool/${POOL}/add`} className="inline-flex items-center gap-2 mt-8 px-5 py-3 text-sm" style={{ backgroundColor: color.textPrimary, color: color.bg }}>Add liquidity <ArrowUpRight size={15} /></Link>
   </section>;
 }

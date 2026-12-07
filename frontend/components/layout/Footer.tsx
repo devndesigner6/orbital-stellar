@@ -15,11 +15,7 @@ const CHAPTERS = [
   { numeral: "02", label: "Pool Details", muted: true },
   { numeral: "IV", label: "Positions", muted: false },
   { numeral: "01", label: "Positions Overview", muted: true },
-  { numeral: "V", label: "Analytics", muted: false },
-  { numeral: "01", label: "Overview", muted: true },
-  { numeral: "02", label: "Curve View", muted: true },
-  { numeral: "03", label: "Protocols", muted: true },
-  { numeral: "04", label: "Advanced Charts", muted: true },
+  { numeral: "V", label: "Transactions", muted: false },
   { numeral: "VI", label: "System", muted: false },
 ];
 
@@ -96,17 +92,7 @@ export function Footer() {
           <ul className="space-y-5">
             {TEAM.map((m) => (
               <li key={m.name} className="flex items-center gap-3">
-                {m.name === "Ajay Odedra" ? (
-                  <img
-                    src="/profile.JPG"
-                    alt={m.name}
-                    className="w-9 h-9"
-                    style={{
-                      objectFit: "cover",
-                    }}
-                  />
-                ) : (
-                  <div
+                <div
                     className="w-9 h-9 flex items-center justify-center"
                     style={{
                       background: color.surface2,
@@ -118,7 +104,6 @@ export function Footer() {
                   >
                     {m.initial}
                   </div>
-                )}
                 <div>
                   <div
                     style={{
@@ -128,11 +113,9 @@ export function Footer() {
                       lineHeight: "16px",
                     }}
                   >
-                    {m.name === "Hemanth Peddada" ? (
-                      <a href="https://hemanthme.in" className="underline underline-offset-4">
-                        {m.name}
-                      </a>
-                    ) : m.name}
+                    <a href="https://hemanthme.in" className="underline underline-offset-4">
+                      {m.name}
+                    </a>
                   </div>
                   <div
                     style={{
@@ -313,7 +296,7 @@ export function Footer() {
         }}
       >
         <span>
-          ARBITRUM SEPOLIA · CHAIN ID 421614 · NOT AUDITED · NOT FINANCIAL ADVICE
+          STELLAR TESTNET · SOROBAN · NOT AUDITED · NOT FINANCIAL ADVICE
         </span>
         <span>© 2026 ORBITAL</span>
       </div>
