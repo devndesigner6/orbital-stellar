@@ -8,6 +8,59 @@
     "assets": [
       "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
       "CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP"
-    ]
+    ],
+    "seeder": "GCY7JEODWJB5P3KU6SDN52GE5WWVMJOUVQUTLMQKKPBZVPDGLOLF3K2B",
+    "evidence": {
+      "band": 1,
+      "deposit": {
+        "hash": "8784cae2cd1a9f5632078fe9717a717816d9292b433e7f645c773e2ab0345218",
+        "ledger": 6128536,
+        "shares": "100000000",
+        "amounts": [
+          "100000000",
+          "100000000"
+        ]
+      },
+      "swaps": [
+        {
+          "hash": "6bfe219e6881dd3310ecf01223ecbbca926fb4833acee853b66249249581fd86",
+          "from": 0,
+          "to": 1,
+          "input": "1000000",
+          "output": "999374"
+        },
+        {
+          "hash": "7dd660f389250963a276bf71e807830f6dd536448af7760bf9f3371cfc3d1d87",
+          "from": 1,
+          "to": 0,
+          "input": "1000000",
+          "output": "1000425"
+        },
+        {
+          "hash": "e0d8f6e27b465780ee72e6a2c876ff5a726a3a8ed94013f2208d7707351b3552",
+          "from": 0,
+          "to": 1,
+          "input": "100000",
+          "output": "99984"
+        },
+        {
+          "hash": "7b85d1bd9309e6bd15deff82d8af3d0ea5f4fca8312b28900151c4658229c792",
+          "from": 1,
+          "to": 0,
+          "input": "100000",
+          "output": "99995"
+        }
+      ],
+      "withdraw": {
+        "hash": "ece925f0afe7daf01455e2a83862109936c385db50bfa999f00624f57752a79b",
+        "ledger": 6137345,
+        "shares": "10000000",
+        "amounts": [
+          "9999958",
+          "10000064"
+        ],
+        "feeChargedStroops": "15487"
+      }
+    }
   }
 }
