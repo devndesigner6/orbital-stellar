@@ -2,6 +2,8 @@ import deployments from "../../soroban/deployments.json";
 import { signStellarTransaction } from "./stellar-wallet";
 import { invokeWithPasskey } from "./passkey-wallet";
 import { signedEnvelope } from "./stellar-transaction";
+import { NUM_BANDS } from "./bands";
+import { contractError, decodePool, positionRadius } from "./orbital-v2";
 import {
   Account, Address, Asset, Contract, Networks, Operation, StrKey, TransactionBuilder,
   nativeToScVal, rpc, scValToNative, xdr,
@@ -14,13 +16,10 @@ export const TOKENS = [
   { symbol: "USDC", issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", contract: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA", faucet: "https://faucet.circle.com/" },
   { symbol: "PYUSD", issuer: "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G", contract: "CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP", faucet: "https://faucet.paxos.com/" },
 ] as const;
-export const BANDS = [
-  { id: 0, title: "Wide", factor: 5 },
-  { id: 1, title: "Balanced", factor: 20 },
-  { id: 2, title: "Tight", factor: 100 },
-] as const;
-const pool = (process.env.NEXT_PUBLIC_ORBITAL_POOL ?? deployments.testnet.pool).trim();
+// V2 reads its own variable so a deployment still configured for V1 cannot point this UI at the V1 ABI.
+const pool = (process.env.NEXT_PUBLIC_ORBITAL_V2_POOL ?? deployments.testnetV2.pool).trim();
 export const POOL = pool && StrKey.isValidContract(pool) ? pool : undefined;
+export const LEGACY_POOL = deployments.testnet.pool;
 export const server = new rpc.Server(RPC);
 export { units, decimal } from "./stellar-amounts";
 
@@ -42,36 +41,65 @@ export async function read(contract: string, method: string, args: xdr.ScVal[] =
   const tx = transaction(new Account(TOKENS[0].issuer, "0"), operation(contract, method, args));
   const simulation = await server.simulateTransaction(tx);
   if (!rpc.Api.isSimulationSuccess(simulation) || !simulation.result) {
-    throw new Error("Stellar RPC could not read " + method + ".");
+    throw new Error(contractError(rpc.Api.isSimulationError(simulation) ? simulation.error : undefined, "Stellar RPC could not read " + method + "."));
   }
   return { value: scValToNative(simulation.result.retval), ledger: simulation.latestLedger };
 }
 
-export type Band = { reserves: bigint[]; shares: bigint };
+const ids = Array.from({ length: NUM_BANDS }, (_, id) => id);
+const storageKey = (name: string, ...fields: xdr.ScVal[]) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), ...fields]);
+const persistent = (key: xdr.ScVal) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+  contract: new Address(POOL!).toScAddress(), key, durability: xdr.ContractDataDurability.persistent(),
+}));
+
+/** Every band's radius and status plus real reserves, from one read of the pool's instance storage. */
 export async function poolState() {
   if (!POOL) return null;
-  const [assets, ...states] = await Promise.all([
-    read(POOL, "assets"), ...BANDS.map(({ id }) => read(POOL, "band", [u32(id)])),
-  ]);
-  if (!Array.isArray(assets.value) || assets.value.length !== TOKENS.length ||
-      TOKENS.some((token, index) => token.contract !== assets.value[index])) {
+  const entry = await server.getContractData(POOL, xdr.ScVal.scvLedgerKeyContractInstance());
+  const storage = entry.val.contractData().val().instance().storage() ?? [];
+  const value = (name: string) => storage.find((item) => scValToNative(item.key())?.[0] === name)?.val();
+  const assets = value("Tokens");
+  const bytes = value("Pool");
+  if (!assets || !bytes) throw new Error("The pool has no recorded state.");
+  const tokens = scValToNative(assets);
+  if (!Array.isArray(tokens) || tokens.length !== TOKENS.length || TOKENS.some((token, index) => token.contract !== tokens[index])) {
     throw new Error("Pool assets do not match the configured issuer contracts.");
   }
-  return states.map(({ value }) => {
-    if (!value || !Array.isArray(value.reserves) || value.reserves.length !== TOKENS.length ||
-        value.reserves.some((amount: unknown) => typeof amount !== "bigint" || amount < 0n) ||
-        typeof value.shares !== "bigint" || value.shares < 0n) throw new Error("Pool reserve data is invalid.");
-    return value as Band;
-  });
+  return decodePool(bytes.bytes());
 }
+export type PoolState = NonNullable<Awaited<ReturnType<typeof poolState>>>;
 
+export type Holding = { id: number; r: bigint; claimable: bigint[] | null; fees: bigint[] | null };
+/** The owner's radius in every band, deferred payouts, live claimable amounts and fees, and token balances. */
 export async function walletState(owner: string) {
-  const [positions, balances] = await Promise.all([
-    POOL ? Promise.all(BANDS.map(({ id }) => read(POOL, "position", [address(owner), u32(id)]))) : Promise.resolve([]),
+  const positions = ids.map(() => 0n);
+  const owed = TOKENS.map(() => 0n);
+  const recorded = new Set<number>(); // a fully withdrawn band keeps its entry while fees are uncollected
+  if (POOL) {
+    const { entries } = await server.getLedgerEntries(
+      ...ids.map((id) => persistent(storageKey("Position", address(owner), u32(id)))),
+      ...TOKENS.map((_, asset) => persistent(storageKey("Owed", address(owner), u32(asset)))),
+    );
+    for (const entry of entries) {
+      const [kind, , index] = scValToNative(entry.key.contractData().key()) as [string, string, number];
+      const value = entry.val.contractData().val();
+      if (kind === "Position") { positions[index] = positionRadius(value.bytes()); recorded.add(index); }
+      if (kind === "Owed") owed[index] = BigInt(scValToNative(value));
+    }
+  }
+  const optional = (method: string, args: xdr.ScVal[]) => read(POOL!, method, args).then(({ value }) => value as bigint[]).catch(() => null);
+  const [holdings, balances] = await Promise.all([
+    Promise.all(ids.filter((id) => recorded.has(id)).map(async (id): Promise<Holding> => {
+      const [claimable, fees] = await Promise.all([
+        positions[id] > 0n ? optional("preview_withdraw", [address(owner), u32(id), i128(positions[id])]) : TOKENS.map(() => 0n),
+        optional("fees_owed", [address(owner), u32(id)]),
+      ]);
+      return { id, r: positions[id], claimable, fees };
+    })),
     Promise.allSettled(TOKENS.map((token) => read(token.contract, "balance", [address(owner)]))),
   ]);
   return {
-    positions: positions.map((result) => BigInt(result.value)),
+    positions, holdings, owed,
     balances: balances.map((result) => result.status === "fulfilled" ? BigInt(result.value.value) : null),
   };
 }
@@ -87,14 +115,14 @@ async function submit(owner: string, tx: ReturnType<typeof transaction>) {
   return sent.hash;
 }
 
-export async function invoke(owner: string, method: "swap" | "deposit" | "withdraw", args: xdr.ScVal[]) {
+export async function invoke(owner: string, method: "swap" | "deposit" | "withdraw" | "collect" | "claim_owed", args: xdr.ScVal[]) {
   if (!POOL) throw new Error("The Stellar pool deployment is unavailable.");
   const call = operation(POOL, method, [address(owner), ...args]);
   if (StrKey.isValidContract(owner)) return invokeWithPasskey(owner, call);
   const raw = transaction(await server.getAccount(owner), call);
   const sim = await server.simulateTransaction(raw);
   if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) {
-    throw new Error("Transaction simulation failed. Check your token balances, trustlines and quote.");
+    throw new Error(contractError(rpc.Api.isSimulationError(sim) ? sim.error : undefined, "Transaction simulation failed. Check your token balances, trustlines and quote."));
   }
   return submit(owner, rpc.assembleTransaction(raw, sim).build());
 }

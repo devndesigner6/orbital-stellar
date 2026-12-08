@@ -1,14 +1,14 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { poolState, receipt, server, walletState, type Band } from "@/lib/stellar";
+import { poolState, receipt, server, walletState, type PoolState } from "@/lib/stellar";
 import { connectWallet, disconnectWallet } from "@/lib/stellar-wallet";
 import { connectPasskeyAccount, createPasskeyAccount, disconnectPasskeyAccount } from "@/lib/passkey-wallet";
 import { StrKey } from "@stellar/stellar-sdk";
 import { receiptsForOwner, storedReceipts, type TransactionReceipt } from "@/lib/stellar-receipts";
 
 type State = {
-  owner: string; bands: Band[] | null; wallet: Awaited<ReturnType<typeof walletState>> | null;
+  owner: string; pool: PoolState | null; wallet: Awaited<ReturnType<typeof walletState>> | null;
   ledger: number | null; loading: boolean; error: string; transactions: TransactionReceipt[];
   connect: () => Promise<void>; connectPasskey: (create: boolean) => Promise<void>; disconnect: () => void; refresh: () => Promise<void>;
   submit: (action: string, send: () => Promise<string>) => Promise<string>;
@@ -18,7 +18,7 @@ const STORAGE = "orbital.stellar.transactions.v1";
 
 export function StellarProvider({ children }: { children: React.ReactNode }) {
   const [owner, setOwner] = useState("");
-  const [bands, setBands] = useState<Band[] | null>(null);
+  const [pool, setPool] = useState<PoolState | null>(null);
   const [wallet, setWallet] = useState<State["wallet"]>(null);
   const [ledger, setLedger] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -35,11 +35,11 @@ export function StellarProvider({ children }: { children: React.ReactNode }) {
     const current = ++generation.current;
     const results = await Promise.allSettled([server.getLatestLedger(), poolState(), owner ? walletState(owner) : Promise.resolve(null)]);
     if (current !== generation.current) return;
-    const [network, pool, balances] = results;
+    const [network, state, balances] = results;
     setLedger(network.status === "fulfilled" ? network.value.sequence : null);
-    setBands(pool.status === "fulfilled" ? pool.value : null);
+    setPool(state.status === "fulfilled" ? state.value : null);
     setWallet(balances.status === "fulfilled" ? balances.value : null);
-    setError(network.status === "rejected" ? "Stellar RPC is unavailable. Retry to reconnect." : pool.status === "rejected" ? "Pool reserves could not be verified." : balances.status === "rejected" ? "Wallet balances could not be read." : "");
+    setError(network.status === "rejected" ? "Stellar RPC is unavailable. Retry to reconnect." : state.status === "rejected" ? "Pool reserves could not be verified." : balances.status === "rejected" ? "Wallet balances could not be read." : "");
     setLoading(false);
   }, [owner]);
 
@@ -80,7 +80,7 @@ export function StellarProvider({ children }: { children: React.ReactNode }) {
     finally { active.current = false; }
   }
 
-  return <Context.Provider value={{ owner, bands, wallet, ledger, loading, error, transactions: receiptsForOwner(transactions, owner),
+  return <Context.Provider value={{ owner, pool, wallet, ledger, loading, error, transactions: receiptsForOwner(transactions, owner),
     connect: () => link(connectWallet),
     connectPasskey: (create) => link(create ? createPasskeyAccount : connectPasskeyAccount),
     disconnect: () => { generation.current++; setOwner(""); setWallet(null); void (StrKey.isValidContract(owner) ? disconnectPasskeyAccount() : disconnectWallet()).catch(() => {}); }, refresh, submit,

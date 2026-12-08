@@ -4,17 +4,16 @@ import { useEffect, useState } from "react";
 import { ArrowDown } from "@phosphor-icons/react";
 import { color } from "@/constants";
 import { useStellar } from "@/components/providers/StellarProvider";
-import { BANDS, POOL, TOKENS, EXPLORER, decimal, units, read, u32, i128, invoke, server } from "@/lib/stellar";
+import { POOL, TOKENS, EXPLORER, decimal, units, read, u32, i128, invoke, server } from "@/lib/stellar";
 import { minimumOutput } from "@/lib/stellar-amounts";
 import { reflectorPrices } from "@/lib/reflector";
 
 export function SwapWidget() {
-  const { owner, bands, wallet, connect, submit, transactions, error: rpcError } = useStellar();
+  const { owner, pool, wallet, connect, submit, transactions, error: rpcError } = useStellar();
   const [from, setFrom] = useState(0);
-  const [band, setBand] = useState(1);
   const [input, setInput] = useState("");
   const [slippage, setSlippage] = useState("10");
-  const [quote, setQuote] = useState<{ output: bigint; fee: bigint; input: string; from: number; band: number; time: number } | null>(null);
+  const [quote, setQuote] = useState<{ output: bigint; fee: bigint; input: string; from: number; time: number } | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [prices, setPrices] = useState<Awaited<ReturnType<typeof reflectorPrices>>>(null);
   const [error, setError] = useState("");
@@ -39,30 +38,30 @@ export function SwapWidget() {
       try { amount = units(input); } catch (error) { setError((error as Error).message); return; }
       setQuoting(true);
       try {
-        const { value } = await read(POOL!, "quote", [u32(band), u32(from), u32(to), i128(amount)]);
+        const { value } = await read(POOL!, "quote", [u32(from), u32(to), i128(amount)]);
         const [output, fee] = value as bigint[];
         if (typeof output !== "bigint" || output <= 0n || typeof fee !== "bigint") throw new Error("The pool returned an invalid quote.");
-        if (live) setQuote({ output, fee, input, from, band, time: Date.now() });
-      } catch { if (live) setError("No executable quote for this amount and band. Check the available reserves."); }
+        if (live) setQuote({ output, fee, input, from, time: Date.now() });
+      } catch (error) { if (live) setError(error instanceof Error && !error.message.startsWith("Stellar RPC") ? error.message : "No executable quote for this amount. Check the available reserves."); }
       finally { if (live) setQuoting(false); }
     }, 350);
     return () => { live = false; clearTimeout(timer); };
-  }, [input, band, from, to, bands]);
+  }, [input, from, to, pool]);
 
-  const current = quote && quote.input === input && quote.from === from && quote.band === band ? quote : null;
+  const current = quote && quote.input === input && quote.from === from ? quote : null;
 
   async function swap() {
     setBusy(true); setError(""); setHash("");
     try {
       if (!owner) { await connect(); return; }
-      if (!quote || quote.input !== input || quote.from !== from || quote.band !== band || Date.now() - quote.time > 60_000) throw new Error("Refresh the quote before signing.");
+      if (!quote || quote.input !== input || quote.from !== from || Date.now() - quote.time > 60_000) throw new Error("Refresh the quote before signing.");
       const amount = units(input);
       if (!wallet || wallet.balances[from] === null) throw new Error("Wait for your balance to load.");
       if (wallet.balances[from]! < amount) throw new Error("Your token balance is too low.");
       if (!/^\d+$/.test(slippage)) throw new Error("Enter slippage in whole basis points.");
       const minimum = minimumOutput(quote.output, Number(slippage));
       const { sequence } = await server.getLatestLedger();
-      const result = await submit("Swap", () => invoke(owner, "swap", [u32(band), u32(from), u32(to), i128(amount), i128(minimum), u32(sequence + 12)]));
+      const result = await submit("Swap", () => invoke(owner, "swap", [u32(from), u32(to), i128(amount), i128(minimum), u32(sequence + 12)]));
       setHash(result); setInput("");
     } catch (error) { setError(error instanceof Error ? error.message : "Swap failed."); }
     finally { setBusy(false); }
@@ -72,7 +71,7 @@ export function SwapWidget() {
     <div>
       <p className="text-xs uppercase tracking-widest mb-5" style={{ color: color.textMuted }}>Stellar Testnet / Stablecoin liquidity</p>
       <h1 className="text-5xl sm:text-7xl tracking-tight mb-6">One pool.<br />Your depth.</h1>
-      <p className="max-w-md text-lg leading-relaxed" style={{ color: color.textSecondary }}>Swap USDC and PYUSD through Soroban. Choose a concentration band, review the contract quote, and sign with your Stellar wallet.</p>
+      <p className="max-w-md text-lg leading-relaxed" style={{ color: color.textSecondary }}>Swap USDC and PYUSD through one Soroban pool. Liquidity from every depeg band trades along a single curve, and the contract quotes the exact output before you sign.</p>
       <div className="mt-10 border-t py-5" style={{ borderColor: color.border }}>
         <p className="text-xs uppercase tracking-widest mb-4">Reflector / USD reference</p>
         {TOKENS.map((token, index) => <div key={token.symbol} className="flex justify-between max-w-md py-2">
@@ -91,9 +90,8 @@ export function SwapWidget() {
       <button aria-label="Reverse swap direction" className="self-center p-3" disabled={busy} onClick={() => setFrom(to)}><ArrowDown size={18} /></button>
       <div className="px-6 py-5" style={{ backgroundColor: color.surface1 }}><p className="text-xs uppercase tracking-widest" style={{ color: color.textMuted }}>You receive / {TOKENS[to].symbol}</p><p className="text-3xl mt-3" aria-live="polite">{quoting ? "Quoting…" : current ? decimal(current.output) : "0.00"}</p></div>
       <div className="px-6 py-5 space-y-4" style={{ backgroundColor: color.surface1 }}>
-        <label className="flex justify-between items-center gap-4">Concentration<select value={band} onChange={(event) => setBand(Number(event.target.value))} disabled={busy} style={{ backgroundColor: color.surface2 }} className="p-2">{BANDS.map((item) => <option value={item.id} key={item.id}>{item.title}</option>)}</select></label>
         <label className="flex justify-between items-center gap-4">Slippage (bps)<input aria-label="Slippage in basis points" inputMode="numeric" value={slippage} onChange={(event) => setSlippage(event.target.value)} disabled={busy} className="w-20 p-2" style={{ backgroundColor: color.surface2 }} /></label>
-        <p className="text-sm">Fee: {current ? `${decimal(current.fee)} ${TOKENS[from].symbol}` : "1 bp, rounded up"}</p>
+        <p className="text-sm">Fee: {current ? `${decimal(current.fee)} ${TOKENS[from].symbol}` : pool ? `${pool.fee / 100} bp` : "Reading…"}</p>
         {current && <p className="text-sm">Peg deviation including fee: {((units(current.input) - current.output) * 10_000n / units(current.input)).toString()} bps</p>}
         <button onClick={() => void swap()} disabled={busy || (!!owner && (!current || quoting))} className="w-full py-4 disabled:opacity-40" style={{ backgroundColor: color.textPrimary, color: color.bg }}>{busy ? "Awaiting wallet and network…" : owner ? "Review and swap" : "Connect Wallet"}</button>
         {(error || rpcError) && <p role="alert" className="text-sm" style={{ color: color.error }}>{error || rpcError}</p>}
