@@ -1,7 +1,7 @@
 extern crate std;
 
 use super::*;
-use soroban_sdk::testutils::{storage::Persistent as _, Address as _, Ledger as _};
+use soroban_sdk::testutils::{storage::Instance as _, storage::Persistent as _, Address as _, Ledger as _};
 use soroban_sdk::{token::StellarAssetClient, vec};
 
 const UNIT: i128 = 10_000_000;
@@ -213,4 +213,20 @@ fn wasm_swap_crossing_budget() {
         worst = worst.max(cpu);
     }
     assert!(worst < 400_000_000, "worst swap used {worst} instructions");
+}
+
+#[test]
+fn dust_mint_that_pays_nothing_is_rejected() {
+    let f = fixture(2);
+    assert_eq!(f.pool.try_deposit(&f.lp, &0, &1, &max(&f), &100), Err(Ok(Error::InvalidAmount)));
+    assert_eq!(f.pool.position(&f.lp, &0), 0);
+}
+
+#[test]
+fn bump_renews_instance_ttl() {
+    let f = fixture(2);
+    f.env.ledger().set_sequence_number(20 + TTL_THRESHOLD);
+    f.pool.bump();
+    let ttl = f.env.as_contract(&f.pool.address, || f.env.storage().instance().get_ttl());
+    assert!(ttl > TTL_THRESHOLD, "ttl {ttl}");
 }

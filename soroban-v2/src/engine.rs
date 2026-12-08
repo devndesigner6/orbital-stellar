@@ -584,10 +584,8 @@ impl Pool {
             if due == U256::ZERO {
                 continue;
             }
-            if self.fees_accrued[a] < due {
-                return Err(EngineError::FeeBucketShort);
-            }
-            raw[a] = due / SCALE;
+            // Pay what the bucket holds; carry rounding can leave it a few wei short, and one short asset must not block the rest.
+            raw[a] = due.min(self.fees_accrued[a]) / SCALE;
             let paid = raw[a] * SCALE;
             pos.owed[a] -= paid;
             self.fees_accrued[a] -= paid;

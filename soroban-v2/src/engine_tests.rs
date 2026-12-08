@@ -175,3 +175,17 @@ fn rejects_dust_and_drain() {
     assert_eq!(Pool::new(2, 100).unwrap().swap_exact_in(0, 1, w(1)).map(|x| x.0), Err(EngineError::NotEnoughLiquidity));
 }
 
+
+#[test]
+fn short_fee_bucket_pays_what_it_has_and_other_assets_still_pay() {
+    let (mut p, mut pos) = seeded(2, &[30], w(500));
+    for k in 0..20u128 {
+        let (i, j) = if k % 2 == 0 { (0, 1) } else { (1, 0) };
+        p.swap_exact_in(i, j, w(5)).unwrap();
+    }
+    p.fees_accrued[1] = U256::ZERO;
+    let raw = p.collect(&mut pos[0], 30).unwrap();
+    assert!(raw[0] > U256::ZERO);
+    assert_eq!(raw[1], U256::ZERO);
+    assert!(pos[0].owed[1] > U256::ZERO, "unpaid fees stay owed");
+}

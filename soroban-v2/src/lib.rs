@@ -199,6 +199,11 @@ impl OrbitalV2 {
         Ok(())
     }
 
+    /// Keep the pool (and its code) live without a write; anyone may pay for it.
+    pub fn bump(env: Env) {
+        renew(&env);
+    }
+
     pub fn assets(env: Env) -> Vec<Address> {
         env.storage().instance().get(&Key::Tokens).unwrap()
     }
@@ -282,6 +287,9 @@ impl OrbitalV2 {
         let mut pos = load_position(&env, &owner, id);
         let minted = p.mint(&mut pos, band, radius(r)?)?;
         let amounts = raw_vec(&env, &p, &minted, true);
+        if amounts.iter().all(|a| a == 0) {
+            return Err(Error::InvalidAmount);
+        }
         check_len(&p, &max_amounts)?;
         for a in 0..amounts.len() {
             if amounts.get_unchecked(a) > max_amounts.get_unchecked(a) {
