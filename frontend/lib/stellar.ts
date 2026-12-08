@@ -1,5 +1,6 @@
 import deployments from "../../soroban/deployments.json";
 import { signStellarTransaction } from "./stellar-wallet";
+import { invokeWithPasskey } from "./passkey-wallet";
 import { signedEnvelope } from "./stellar-transaction";
 import {
   Account, Address, Asset, Contract, Networks, Operation, StrKey, TransactionBuilder,
@@ -88,7 +89,9 @@ async function submit(owner: string, tx: ReturnType<typeof transaction>) {
 
 export async function invoke(owner: string, method: "swap" | "deposit" | "withdraw", args: xdr.ScVal[]) {
   if (!POOL) throw new Error("The Stellar pool deployment is unavailable.");
-  const raw = transaction(await server.getAccount(owner), operation(POOL, method, [address(owner), ...args]));
+  const call = operation(POOL, method, [address(owner), ...args]);
+  if (StrKey.isValidContract(owner)) return invokeWithPasskey(owner, call);
+  const raw = transaction(await server.getAccount(owner), call);
   const sim = await server.simulateTransaction(raw);
   if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) {
     throw new Error("Transaction simulation failed. Check your token balances, trustlines and quote.");
