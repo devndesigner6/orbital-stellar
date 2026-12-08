@@ -4,18 +4,23 @@ on:
   push:
     paths:
       - 'soroban/**'
+      - 'soroban-v2/**'
       - '.github/workflows/soroban.yml'
   pull_request:
     paths:
       - 'soroban/**'
+      - 'soroban-v2/**'
       - '.github/workflows/soroban.yml'
 
 jobs:
   contract:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        crate: [soroban, soroban-v2]
     defaults:
       run:
-        working-directory: soroban
+        working-directory: ${{ matrix.crate }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

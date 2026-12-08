@@ -1,0 +1,15 @@
+[profile.default]
+src = "."
+test = "."
+out = "out"
+cache_path = "cache"
+libs = ["../../../orbital-reference/orbitalHook/lib"]
+solc_version = "0.8.30"
+evm_version = "cancun"
+via_ir = true
+optimizer = true
+fs_permissions = [{ access = "read-write", path = "./" }]
+remappings = [
+  "forge-std/=../../../orbital-reference/orbitalHook/lib/forge-std/src/",
+  "ref/=../../../orbital-reference/orbitalHook/src/libraries/",
+]

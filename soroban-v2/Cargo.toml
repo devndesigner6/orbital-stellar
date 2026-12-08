@@ -1,0 +1,23 @@
+[package]
+name = "orbital-v2"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = "=25.3.0"
+ethnum = { version = "=1.5.3", default-features = false }
+
+[dev-dependencies]
+soroban-sdk = { version = "=25.3.0", features = ["testutils"] }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+lto = true
+codegen-units = 1
+panic = "abort"
