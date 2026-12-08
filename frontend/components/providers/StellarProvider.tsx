@@ -3,12 +3,14 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { poolState, receipt, server, walletState, type Band } from "@/lib/stellar";
 import { connectWallet, disconnectWallet } from "@/lib/stellar-wallet";
+import { connectPasskeyAccount, createPasskeyAccount, disconnectPasskeyAccount } from "@/lib/passkey-wallet";
+import { StrKey } from "@stellar/stellar-sdk";
 import { receiptsForOwner, storedReceipts, type TransactionReceipt } from "@/lib/stellar-receipts";
 
 type State = {
   owner: string; bands: Band[] | null; wallet: Awaited<ReturnType<typeof walletState>> | null;
   ledger: number | null; loading: boolean; error: string; transactions: TransactionReceipt[];
-  connect: () => Promise<void>; disconnect: () => void; refresh: () => Promise<void>;
+  connect: () => Promise<void>; connectPasskey: (create: boolean) => Promise<void>; disconnect: () => void; refresh: () => Promise<void>;
   submit: (action: string, send: () => Promise<string>) => Promise<string>;
 };
 const Context = createContext<State | null>(null);
@@ -71,14 +73,17 @@ export function StellarProvider({ children }: { children: React.ReactNode }) {
     } finally { active.current = false; }
   }
 
+  async function link(connector: () => Promise<string>) {
+    if (active.current) throw new Error("A wallet request is already in progress.");
+    active.current = true;
+    try { const account = await connector(); invalidateReads(); setWallet(null); setOwner(account); }
+    finally { active.current = false; }
+  }
+
   return <Context.Provider value={{ owner, bands, wallet, ledger, loading, error, transactions: receiptsForOwner(transactions, owner),
-    connect: async () => {
-      if (active.current) throw new Error("A wallet request is already in progress.");
-      active.current = true;
-      try { const account = await connectWallet(); invalidateReads(); setWallet(null); setOwner(account); }
-      finally { active.current = false; }
-    },
-    disconnect: () => { generation.current++; setOwner(""); setWallet(null); void disconnectWallet().catch(() => {}); }, refresh, submit,
+    connect: () => link(connectWallet),
+    connectPasskey: (create) => link(create ? createPasskeyAccount : connectPasskeyAccount),
+    disconnect: () => { generation.current++; setOwner(""); setWallet(null); void (StrKey.isValidContract(owner) ? disconnectPasskeyAccount() : disconnectWallet()).catch(() => {}); }, refresh, submit,
   }}>{children}</Context.Provider>;
 }
 

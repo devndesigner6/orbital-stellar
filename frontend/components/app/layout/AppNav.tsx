@@ -28,7 +28,7 @@ function avatarGradient(addr: string) {
 
 export function AppNav() {
   const pathname = usePathname();
-  const { owner: address, connect, disconnect } = useStellar();
+  const { owner: address, connect, connectPasskey, disconnect } = useStellar();
   const isConnected = !!address;
   const [isPending, setPending] = useState(false);
   const [walletError, setWalletError] = useState("");
@@ -112,7 +112,32 @@ export function AppNav() {
               />
               {short(address)}
             </button>
-          ) : (
+          ) : (<>
+            <details className="relative">
+              <summary
+                className="flex items-center h-9 px-3 list-none hover:bg-(--color-surface-3) transition-colors"
+                style={{ backgroundColor: color.surface2, color: color.textPrimary, fontFamily: typography.p2.family, fontSize: typography.p2.size, letterSpacing: "-0.01em", cursor: isPending ? "not-allowed" : "pointer", whiteSpace: "nowrap", pointerEvents: isPending ? "none" : undefined }}
+              >
+                Passkey
+              </summary>
+              <div className="absolute right-0 top-10 z-50 flex flex-col min-w-56" style={{ backgroundColor: color.surface2 }}>
+                {([["Create passkey account", true], ["Use existing passkey", false]] as const).map(([label, create]) => (
+                  <button
+                    key={label}
+                    onClick={async (event) => {
+                      event.currentTarget.closest("details")?.removeAttribute("open");
+                      setPending(true); setWalletError("");
+                      try { await connectPasskey(create); } catch (error) { setWalletError(error instanceof Error ? error.message : "Passkey connection failed."); }
+                      finally { setPending(false); }
+                    }}
+                    className="text-left px-4 py-3 hover:bg-(--color-surface-3) transition-colors"
+                    style={{ color: color.textPrimary, fontFamily: typography.p2.family, fontSize: typography.p2.size, cursor: "pointer" }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </details>
             <button
               onClick={async () => {
                 setPending(true); setWalletError("");
@@ -134,7 +159,7 @@ export function AppNav() {
             >
               {isPending ? "Connecting…" : "Connect Wallet"}
             </button>
-          )}
+          </>)}
 
           <button
             className="sm:hidden flex items-center justify-center w-9 h-9"
