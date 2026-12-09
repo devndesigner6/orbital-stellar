@@ -61,7 +61,7 @@ export function Architecture() {
           letterSpacing="-0.04em"
           fontFamily={typography.h1.family}
           segments={[
-            { t: "Three bands", v: "on" },
+            { t: "31 depeg bands", v: "on" },
             { t: ", ", v: "off" },
             { t: "one contract", v: "on" },
             { t: ".", v: "green" },
@@ -71,7 +71,7 @@ export function Architecture() {
             { t: "one trading pair", v: "on" },
             { t: ".", v: "green" },
             " ",
-            { t: "Every band has its own reserves within ", v: "off" },
+            { t: "All bands share one torus invariant within ", v: "off" },
             { t: "one Soroban contract", v: "on" },
             { t: ", with explicit wallet authorization", v: "off" },
             { t: ".", v: "green" },
@@ -97,7 +97,7 @@ export function Architecture() {
               {
                 name: "Liquidity Provider",
                 via: "deposit / withdraw",
-                path: "Transfer issuer assets and record proportional LP shares per band",
+                path: "Transfer issuer assets and record LP positions per band",
               },
             ].map((actor) => (
               <Box key={actor.name} className="px-5 py-5">
@@ -186,12 +186,12 @@ export function Architecture() {
               >
                 OrbitalPool
               </span>
-              <span style={{ ...cap("hook"), color: color.accent }}>{`// THREE INDEPENDENT BAND BOOKS`}</span>
+              <span style={{ ...cap("hook"), color: color.accent }}>{`// 31 DEPEG BANDS, ONE SHARED TORUS`}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 mt-4">
               {[
                 ["quote / swap", "reads reserves and solves the shifted-sphere output"],
-                ["band reserves", "Wide, Balanced and Tight each hold a reserve vector"],
+                ["band reserves", "each band pins at its depeg price, $0.9999 down to $0.50 plus full range"],
                 ["LP shares", "persistent wallet and band share balances"],
               ].map(([t, d]) => (
                 <div key={t} className="border-t border-dashed pt-3" style={{ borderColor: color.borderSubtle }}>

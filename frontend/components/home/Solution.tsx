@@ -25,10 +25,10 @@ const ANSWERS: Answer[] = [
     accent: colors.purple.hex,
   },
   {
-    n: "02", kind: "CONCENTRATION", title: "Your depth", tag: "three independent bands",
+    n: "02", kind: "CONCENTRATION", title: "Your depth", tag: "31 depeg bands",
     tex: "c = f \\cdot \\overline{x}",
     lede: "Choose the band you supply.",
-    points: ["Wide, Balanced and Tight use different concentration factors", "Each band maintains its own reserves and LP shares", "LPs redeem a proportional claim including retained swap fees"],
+    points: ["Each band pins at its own depeg price", "Each band tracks its own fee growth", "LPs withdraw their position and collect accrued fees separately"],
     accent: colors.green.hex,
   },
 ];
@@ -147,7 +147,7 @@ export function Solution() {
           fontFamily={typography.h1.family}
           segments={[
             { t: "One curve", v: "on" }, { t: ". Your choice of depth. ", v: "off" },
-            { t: "USDC and PYUSD", v: "on" }, { t: " trade against the selected band's reserves. ", v: "off" },
+            { t: "USDC and PYUSD", v: "on" }, { t: " trade against the pool's shared reserves. ", v: "off" },
             { t: "Soroban", v: "on" }, { t: " enforces token transfers, share ownership and minimum outputs.", v: "off" },
           ]}
         />

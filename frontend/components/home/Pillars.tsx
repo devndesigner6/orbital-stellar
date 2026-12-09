@@ -13,9 +13,9 @@ type Pillar = {
 };
 
 const PILLARS: Pillar[] = [
-  { n: "01", tag: "EXECUTION", title: "Contract quotes", lede: "Know the output before you sign.", body: "Quotes use the selected band's actual reserves. The transaction enforces your minimum output and a ledger deadline.", metric: { value: "1", unit: "bp", caption: "swap fee, rounded up" }, accent: colors.green.hex },
-  { n: "02", tag: "DENSITY", title: "Choose your depth", lede: "Three concentration factors. Separate reserve books.", body: "Wide, Balanced and Tight let LPs select a reserve curve. Fees remain in each band and belong to its share holders.", metric: { value: "3", unit: "bands", caption: "5 / 20 / 100 concentration factors" }, accent: colors.purple.hex },
-  { n: "03", tag: "TRANSPARENCY", title: "Verify every step", lede: "Wallet signatures and public Stellar receipts.", body: "Inspect token contracts, reserves and your proportional LP claim. Reflector provides an independent USD reference when a feed is available.", metric: { value: "7", unit: "decimals", caption: "USDC and PYUSD precision" }, accent: colors.yellow.hex },
+  { n: "01", tag: "EXECUTION", title: "Contract quotes", lede: "Know the output before you sign.", body: "Quotes use the pool's live on-chain reserves. The transaction enforces your minimum output and a ledger deadline.", metric: { value: "1", unit: "bp", caption: "swap fee, rounded up" }, accent: colors.green.hex },
+  { n: "02", tag: "DENSITY", title: "Choose your depth", lede: "31 depeg bands on one shared invariant.", body: "LPs pick how far a depeg they will cover, from $0.9999 to full range. Each band tracks its own fee growth for its LPs.", metric: { value: "31", unit: "bands", caption: "depeg thresholds, 99.99% to full range" }, accent: colors.purple.hex },
+  { n: "03", tag: "TRANSPARENCY", title: "Verify every step", lede: "Wallet signatures and public Stellar receipts.", body: "Inspect token contracts, reserves and your LP position. Reflector provides an independent USD reference when a feed is available.", metric: { value: "7", unit: "decimals", caption: "USDC and PYUSD precision" }, accent: colors.yellow.hex },
 ];
 
 export function Pillars() {

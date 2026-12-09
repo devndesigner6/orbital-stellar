@@ -27,7 +27,7 @@ export default function PoolsPage() {
       </div>
       {TOKENS.map((token, index) => <div className="p-5" style={{ backgroundColor: color.surface1 }} key={token.symbol}>
         <p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Total {token.symbol} reserves</p>
-        <p className="font-mono text-xl tabular-nums">{pool ? decimal(pool.reserves[index]) : "Reading…"}</p>
+        <p className="font-mono text-xl tabular-nums">{pool ? decimal(pool.reserves[index]) : error ? "Unavailable" : "Reading…"}</p>
       </div>)}
     </div>
 
