@@ -63,7 +63,7 @@
       }
     }
   },
-  "testnetV2": {
+  "testnetV2Legacy": {
     "networkPassphrase": "Test SDF Network ; September 2015",
     "pool": "CA6MIZXOLESM2FXRUA54DNHD6NFUA32WL7QINI7YN3QRWJXW7ZG5XNVR",
     "wasmSha256": "2eb90f12c5cebe707857a8142484928ad1f1ea74d193abc1d76bbf3297788775",
@@ -188,6 +188,149 @@
         "ledger": 6138933,
         "feeCharged": "20009",
         "cpuInstructions": 5761901,
+        "result": [
+          "2",
+          "2"
+        ]
+      },
+      "after": {
+        "alpha_norm": "414213562373100762",
+        "interior": 1073774592,
+        "pinned": 0,
+        "r_interior": "427293818607361034031",
+        "reserves": [
+          "44999496",
+          "45000142"
+        ]
+      }
+    },
+    "note": "Deployed from ea2533b, before the 2bb7e52 security fixes. Superseded."
+  },
+  "testnetV2": {
+    "networkPassphrase": "Test SDF Network ; September 2015",
+    "pool": "CDBKLS76CZVINY7ACIJK62HATBZR5SCE5DJTIFNCOG2JUHLRDMPJVJOE",
+    "wasmSha256": "b68842ce9bbc17595bbd678e3c398d0de721c52507553a86861e60a7a841a20b",
+    "fee": 100,
+    "assets": [
+      "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP"
+    ],
+    "uploadTx": "6e1028a1c5c6038b4461e3cb6f7963cf4ba5685c8bfc91212482395fd7292748",
+    "deployTx": "7734c5f43e2adb5d136624961d54dc0e3af8ba9f1bd5b7fc7918b2e194a2133e",
+    "deployLedger": 6155594,
+    "deposits": [
+      {
+        "band": 30,
+        "r": "10242637847980817587",
+        "amounts": [
+          "29999992",
+          "29999992"
+        ],
+        "step": "deposit band 30",
+        "hash": "1da58f7da5e7865ac2557c98240b106a20886a1c022aec4f29d1b82a4cba1dc9",
+        "ledger": 6155605,
+        "feeCharged": "519295",
+        "cpuInstructions": 5712231,
+        "result": [
+          "29999992",
+          "29999992"
+        ]
+      },
+      {
+        "band": 15,
+        "r": "422172499683370625237",
+        "amounts": [
+          "29999824",
+          "29999824"
+        ],
+        "step": "deposit band 15",
+        "hash": "6ae2b079dd78fee7f96ecef9aeeaa891ec6e6cc72d240a8cdedbddabd8db426d",
+        "ledger": 6155607,
+        "feeCharged": "89781",
+        "cpuInstructions": 5899352,
+        "result": [
+          "29999824",
+          "29999824"
+        ]
+      }
+    ],
+    "stateAfterSeed": {
+      "alpha_norm": "414213562373095048",
+      "interior": 1073774592,
+      "pinned": 0,
+      "r_interior": "432415137531351442824",
+      "reserves": [
+        "59999815",
+        "59999815"
+      ]
+    },
+    "prove": {
+      "swaps": [
+        {
+          "from": 0,
+          "to": 1,
+          "input": "1000000",
+          "output": "999573",
+          "quoted": "999573",
+          "fee": "100",
+          "executionDifferenceBps": 4,
+          "step": "swap 0->1",
+          "hash": "b6d56ae2af62884df034df35090eaa3e0ae89c978d11a9fc2315b5670986c367",
+          "ledger": 6155623,
+          "feeCharged": "20293",
+          "cpuInstructions": 10006426,
+          "result": "999573"
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "input": "1000000",
+          "output": "1000226",
+          "quoted": "1000226",
+          "fee": "100",
+          "executionDifferenceBps": -2,
+          "step": "swap 1->0",
+          "hash": "c869c02221390af59cca0f445fee00116186d75a1eef49a3266eb0a26d67f3d6",
+          "ledger": 6155625,
+          "feeCharged": "20243",
+          "cpuInstructions": 9838424,
+          "result": "1000226"
+        }
+      ],
+      "before": {
+        "alpha_norm": "414213562373095048",
+        "interior": 1073774592,
+        "pinned": 0,
+        "r_interior": "432415137531351442824",
+        "reserves": [
+          "59999815",
+          "59999815"
+        ]
+      },
+      "withdraw": {
+        "band": 30,
+        "r": "5121318923990408793",
+        "amounts": [
+          "14999991",
+          "14999999"
+        ],
+        "step": "withdraw half of band 30",
+        "hash": "cbb4a15e63d7021ff62feb98cd886808ac7be47ff0eba4d1612eaa21b1fa65a7",
+        "ledger": 6155627,
+        "feeCharged": "20315",
+        "cpuInstructions": 5390638,
+        "result": [
+          "14999991",
+          "14999999"
+        ]
+      },
+      "collect": {
+        "band": 30,
+        "step": "collect band 30",
+        "hash": "56f1fb771b1becc5fc8de61218ce1a1f55c4d940a63885386cb49598a4fe677c",
+        "ledger": 6155629,
+        "feeCharged": "19588",
+        "cpuInstructions": 4358510,
         "result": [
           "2",
           "2"

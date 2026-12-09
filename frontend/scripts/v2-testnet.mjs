@@ -11,7 +11,7 @@ import {
 const SEEDER = "GCY7JEODWJB5P3KU6SDN52GE5WWVMJOUVQUTLMQKKPBZVPDGLOLF3K2B";
 const WASM = new URL("../../soroban-v2/target/orbital_v2.optimized.wasm", import.meta.url);
 const RECORD = new URL("../../soroban/deployments.json", import.meta.url);
-const SALT = createHash("sha256").update("orbital-v2/testnet/1").digest();
+const SALT = createHash("sha256").update("orbital-v2/testnet/2").digest(); // /1 is the pre-2bb7e52 deploy (testnetV2Legacy)
 const WAD = 10n ** 18n;
 const FEE = 100; // hundredths of a bip: 1 bp
 const SEED_BANDS = [30, 15]; // full range, and the 0.98 depeg band
