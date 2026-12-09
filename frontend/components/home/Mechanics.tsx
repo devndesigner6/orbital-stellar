@@ -7,8 +7,8 @@ const MONO = "var(--font-mono)";
 
 const CARDS = [
   { n: "01", title: "Sphere", lede: "The reserve curve determines output.", tex: "\\sum_i (c-x_i)^2 = R^2", body: "The shifted sphere prices swaps within one band. The contract solves the affected reserve coordinates using integer arithmetic and conservative rounding." },
-  { n: "02", title: "Bands", lede: "LPs choose a concentration factor.", tex: "f \\in \\{5,20,100\\}", body: "Each of three bands has its own reserve vector and LP shares. Deposits and withdrawals use proportional token amounts." },
-  { n: "03", title: "Settlement", lede: "Soroban verifies and settles the trade.", tex: "y \\ge y_{\\min}", body: "Wallet authorization, minimum output and a ledger deadline protect execution. The 1 bp input fee stays in the band's reserves." },
+  { n: "02", title: "Bands", lede: "LPs choose a depeg band.", tex: "b \\in \\{1,\\dots,31\\}", body: "Each of 31 bands pins at its own depeg price, from $0.9999 to full range. Trades cross bands in one call." },
+  { n: "03", title: "Settlement", lede: "Soroban verifies and settles the trade.", tex: "y \\ge y_{\\min}", body: "Wallet authorization, minimum output and a ledger deadline protect execution. The 1 bp input fee accrues to in-range bands and LPs claim it with collect." },
 ] as const;
 
 function MechanicsCard({ card }: { card: typeof CARDS[number] }) {

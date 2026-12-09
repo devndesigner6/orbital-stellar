@@ -22,7 +22,7 @@ const ROWS: Row[] = [
   },
   {
     property: "LP concentration choice",
-    values: ["Per-pair ranges", "Pool-wide", "Pool-wide", "Three band books"],
+    values: ["Per-pair ranges", "Pool-wide", "Pool-wide", "31 depeg bands"],
     highlights: [false, false, false, true],
   },
   {

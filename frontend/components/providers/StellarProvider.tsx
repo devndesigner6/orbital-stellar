@@ -39,7 +39,7 @@ export function StellarProvider({ children }: { children: React.ReactNode }) {
     setLedger(network.status === "fulfilled" ? network.value.sequence : null);
     setPool(state.status === "fulfilled" ? state.value : null);
     setWallet(balances.status === "fulfilled" ? balances.value : null);
-    setError(network.status === "rejected" ? "Stellar RPC is unavailable. Retry to reconnect." : state.status === "rejected" ? "Pool reserves could not be verified." : balances.status === "rejected" ? "Wallet balances could not be read." : "");
+    setError(network.status === "rejected" ? "Stellar RPC is unavailable. Retrying every 30 seconds." : state.status === "rejected" ? "Pool reserves could not be verified." : balances.status === "rejected" ? "Wallet balances could not be read." : "");
     setLoading(false);
   }, [owner]);
 
