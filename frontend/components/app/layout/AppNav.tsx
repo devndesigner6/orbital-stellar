@@ -6,12 +6,14 @@ import { useState } from "react";
 import { useStellar } from "@/components/providers/StellarProvider";
 import { color, typography } from "@/constants";
 import { List as Menu, X } from "@phosphor-icons/react";
+import { setLang, useLang, useT } from "@/lib/i18n";
 
 const LINKS = [
-  { href: "/app/swap",         label: "Swap"         },
-  { href: "/app/pools",        label: "Pools"        },
-  { href: "/app/positions",    label: "Positions"    },
-  { href: "/app/transactions", label: "Transactions" },
+  { href: "/app/save",         label: "Save",         es: "Ahorrar"       },
+  { href: "/app/swap",         label: "Swap",         es: "Swap"          },
+  { href: "/app/pools",        label: "Pools",        es: "Pools"         },
+  { href: "/app/positions",    label: "Positions",    es: "Posiciones"    },
+  { href: "/app/transactions", label: "Transactions", es: "Transacciones" },
 ] as const;
 
 function short(addr: string) {
@@ -35,6 +37,8 @@ export function AppNav() {
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const menuOpen = menuPath === pathname;
   const showConnectedWallet = isConnected && address;
+  const lang = useLang();
+  const t = useT();
 
   return (
     <>
@@ -66,7 +70,7 @@ export function AppNav() {
         </Link>
 
         <div className="hidden sm:flex items-center gap-6 shrink-0">
-          {LINKS.map(({ href, label }) => {
+          {LINKS.map(({ href, label, es }) => {
             const active =
               pathname === href ||
               (href !== "/app/swap" && pathname.startsWith(href));
@@ -81,7 +85,7 @@ export function AppNav() {
                   color: active ? color.textPrimary : color.textMuted,
                 }}
               >
-                {label}
+                {lang === "es" ? es : label}
               </Link>
             );
           })}
@@ -91,6 +95,14 @@ export function AppNav() {
         <div className="flex-1" />
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => setLang(lang === "es" ? "en" : "es")}
+            aria-label={lang === "es" ? "Switch to English" : "Cambiar a español"}
+            className="h-9 px-2"
+            style={{ color: color.textMuted, fontFamily: "var(--font-mono)", fontSize: "11px", cursor: "pointer" }}
+          >
+            {lang === "es" ? "EN" : "ES"}
+          </button>
           {showConnectedWallet ? (
             <button
               onClick={() => disconnect()}
@@ -121,7 +133,7 @@ export function AppNav() {
                 Passkey
               </summary>
               <div className="absolute right-0 top-10 z-50 flex flex-col min-w-56" style={{ backgroundColor: color.surface2 }}>
-                {([["Create passkey account", true], ["Use existing passkey", false]] as const).map(([label, create]) => (
+                {([[t("Create passkey account", "Crear cuenta con passkey"), true], [t("Use existing passkey", "Usar passkey existente"), false]] as const).map(([label, create]) => (
                   <button
                     key={label}
                     onClick={async (event) => {
@@ -157,7 +169,7 @@ export function AppNav() {
                 whiteSpace: "nowrap",
               }}
             >
-              {isPending ? "Connecting…" : "Connect Wallet"}
+              {isPending ? t("Connecting…", "Conectando…") : t("Connect Wallet", "Conectar billetera")}
             </button>
           </>)}
 
@@ -183,7 +195,7 @@ export function AppNav() {
           className="sm:hidden fixed top-14 left-0 right-0 z-50 px-4 md:px-12 py-4"
           style={{ backgroundColor: color.bg }}
         >
-          {LINKS.map(({ href, label }) => {
+          {LINKS.map(({ href, label, es }) => {
             const active =
               pathname === href ||
               (href !== "/app/swap" && pathname.startsWith(href));
@@ -200,7 +212,7 @@ export function AppNav() {
                   color: active ? color.textPrimary : color.textMuted,
                 }}
               >
-                {label}
+                {lang === "es" ? es : label}
               </Link>
             );
           })}
