@@ -4,7 +4,7 @@ import { SectionLabel } from "./SectionLabel";
 type Contract = { name: string; address: string };
 
 const CHAIN_ID = "Stellar Testnet";
-const GROUPS: {kind:string;label:string;items:Contract[]}[] = [{kind:"SOROBAN",label:"Orbital pool",items:[{name:"OrbitalV2",address:"CDBKLS76CZVINY7ACIJK62HATBZR5SCE5DJTIFNCOG2JUHLRDMPJVJOE"},{name:"Legacy V1 (retired, 3 bands)",address:"CBCXO56APYMDAIGNIYFMRFHTJPIOLE3HL4G4RZINDGR3M7ZNLGNXHWCY"}]},{kind:"ASSETS",label:"Issuer assets",items:[{name:"USDC",address:"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"},{name:"PYUSD",address:"CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP"}]}];
+const GROUPS: {kind:string;label:string;items:Contract[]}[] = [{kind:"SOROBAN",label:"Orbital pool",items:[{name:"OrbitalV2",address:"CC67AVNZ3JMS6N6RUOBVXX5DRVH4QJTC2ONLUEHJW2CK632ZK5L4SD7G"},{name:"Previous V2 (two assets)",address:"CDBKLS76CZVINY7ACIJK62HATBZR5SCE5DJTIFNCOG2JUHLRDMPJVJOE"},{name:"Legacy V1 (retired, 3 bands)",address:"CBCXO56APYMDAIGNIYFMRFHTJPIOLE3HL4G4RZINDGR3M7ZNLGNXHWCY"}]},{kind:"ASSETS",label:"Issuer assets",items:[{name:"USDC",address:"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"},{name:"PYUSD",address:"CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP"},{name:"bUSDC",address:"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"}]}];
 const MONO = "var(--font-mono)";
 
 function GroupHeader({ code, label, count }: { code: string; label: string; count: number }) {
@@ -119,7 +119,7 @@ export function Deployed() {
           className="mb-8 scroll-mt-20"
         >
           <p style={{ fontFamily: MONO, fontSize: "12px", letterSpacing: "0.06em", color: color.textSecondary }}>
-            USDC · PYUSD
+            USDC · PYUSD · bUSDC
           </p>
         </div>
         <div className="mb-10">
