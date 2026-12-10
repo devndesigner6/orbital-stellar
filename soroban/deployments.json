@@ -371,6 +371,160 @@
     ],
     "uploadTx": "047723ba366b80c3531ceaaea00b67f5a8b843c20e3a6bda43df5812e052fe9f",
     "deployTx": "f5683a033f736949dbe5a77c8b05c52121781efd3652dd674d3260dbfc66ff0e",
-    "deployLedger": 6170540
+    "deployLedger": 6170540,
+    "deposits": [
+      {
+        "band": 30,
+        "r": "1892931926147841546",
+        "amounts": [
+          "8000472",
+          "8000472",
+          "8000472"
+        ],
+        "step": "deposit band 30",
+        "hash": "693eb44635e356823d3f0c6845a959d28c2e0f8d283faf90a6c2f68f9f778c2d",
+        "ledger": 6170707,
+        "feeCharged": "805132",
+        "cpuInstructions": 6441747,
+        "result": [
+          "8000472",
+          "8000472",
+          "8000472"
+        ]
+      },
+      {
+        "band": 15,
+        "r": "103587448533029494782",
+        "amounts": [
+          "8000386",
+          "8000386",
+          "8000386"
+        ],
+        "step": "deposit band 15",
+        "hash": "7eead17b0adbb5a8499d56ba5db16bf17d4ae38d5f336d145434e10c7fc5c97f",
+        "ledger": 6170709,
+        "feeCharged": "116027",
+        "cpuInstructions": 6610102,
+        "result": [
+          "8000386",
+          "8000386",
+          "8000386"
+        ]
+      }
+    ],
+    "stateAfterSeed": {
+      "alpha_norm": "732050807568877293",
+      "interior": 1073774592,
+      "pinned": 0,
+      "r_interior": "105480380459177336328",
+      "reserves": [
+        "16000857",
+        "16000857",
+        "16000857"
+      ]
+    },
+    "prove": {
+      "swaps": [
+        {
+          "from": 0,
+          "to": 1,
+          "input": "1000000",
+          "output": "998260",
+          "quoted": "998260",
+          "fee": "100",
+          "executionDifferenceBps": 17,
+          "step": "swap 0->1",
+          "hash": "0f30ca206c9b1a130e16e750770144733ed0ced66cc65e140391c6b3eb568bbb",
+          "ledger": 6170711,
+          "feeCharged": "21911",
+          "cpuInstructions": 11500457,
+          "result": "998260"
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "input": "1000000",
+          "output": "999897",
+          "quoted": "999897",
+          "fee": "100",
+          "executionDifferenceBps": 1,
+          "step": "swap 1->2",
+          "hash": "26d5de61881282e26fc1293b4a482caec983224bbbad599b09024d400e5e5c08",
+          "ledger": 6170713,
+          "feeCharged": "22082",
+          "cpuInstructions": 12070996,
+          "result": "999897"
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "input": "1000000",
+          "output": "1001541",
+          "quoted": "1001541",
+          "fee": "100",
+          "executionDifferenceBps": -15,
+          "step": "swap 2->0",
+          "hash": "a2e7789e4882e0d1c05480fe4fca7700df729f48044be9ae57997616f0af749f",
+          "ledger": 6170714,
+          "feeCharged": "21266",
+          "cpuInstructions": 10041387,
+          "result": "1001541"
+        }
+      ],
+      "before": {
+        "alpha_norm": "732050807568877293",
+        "interior": 1073774592,
+        "pinned": 0,
+        "r_interior": "105480380459177336328",
+        "reserves": [
+          "16000857",
+          "16000857",
+          "16000857"
+        ]
+      },
+      "withdraw": {
+        "band": 30,
+        "r": "946465963073920773",
+        "amounts": [
+          "4000221",
+          "4000250",
+          "4000235"
+        ],
+        "step": "withdraw half of band 30",
+        "hash": "9f8d97986e085aecc21065f67de1162fcfbab46ca3211735b739cba04afb345d",
+        "ledger": 6170716,
+        "feeCharged": "26319",
+        "cpuInstructions": 6152128,
+        "result": [
+          "4000221",
+          "4000250",
+          "4000235"
+        ]
+      },
+      "collect": {
+        "band": 30,
+        "step": "collect band 30",
+        "hash": "1637fc563e3cec7729b88c942f597d43993d33c337533f895c8b576030e55a70",
+        "ledger": 6170717,
+        "feeCharged": "25470",
+        "cpuInstructions": 5009571,
+        "result": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
+      "after": {
+        "alpha_norm": "732050807571295805",
+        "interior": 1073774592,
+        "pinned": 0,
+        "r_interior": "104533914496103415555",
+        "reserves": [
+          "11998994",
+          "12002245",
+          "12000624"
+        ]
+      }
+    }
   }
 }
