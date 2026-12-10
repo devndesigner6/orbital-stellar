@@ -5,7 +5,7 @@ import { ArrowUpRight } from "@phosphor-icons/react";
 import { color, typography } from "@/constants";
 import { useStellar } from "@/components/providers/StellarProvider";
 import { TokenIcon } from "@/components/app/shared/TokenIcon";
-import { POOL, TOKENS, decimal } from "@/lib/stellar";
+import { POOL, POOL_LABEL, TOKENS, decimal } from "@/lib/stellar";
 import { bandLabel, NUM_BANDS } from "@/lib/bands";
 import { bandStatus, radiusShare } from "@/lib/orbital-v2";
 
@@ -23,7 +23,7 @@ export default function PoolsPage() {
     <div className="grid gap-px md:grid-cols-3 mb-10" style={{ backgroundColor: color.borderSubtle }}>
       <div className="p-5" style={{ backgroundColor: color.surface1 }}>
         <p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Pool</p>
-        <div className="flex items-center gap-2">{TOKENS.map((token) => <TokenIcon key={token.symbol} symbol={token.symbol} size={24} />)}<span className="ml-2 text-lg">USDC / PYUSD</span></div>
+        <div className="flex items-center gap-2">{TOKENS.map((token) => <TokenIcon key={token.symbol} symbol={token.symbol} size={24} />)}<span className="ml-2 text-lg">{POOL_LABEL}</span></div>
       </div>
       {TOKENS.map((token, index) => <div className="p-5" style={{ backgroundColor: color.surface1 }} key={token.symbol}>
         <p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Total {token.symbol} reserves</p>

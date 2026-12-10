@@ -34,7 +34,7 @@ fn fixture(n: u32) -> F {
         t.mint(&trader, &(1_000 * UNIT));
         assets.push_back(a);
     }
-    let id = env.register(OrbitalV2, (assets.clone(), 100u32));
+    let id = env.register(OrbitalV2, (assets.clone(), 100u32, None::<Address>, Vec::<Option<Symbol>>::new(&env)));
     let pool = OrbitalV2Client::new(&env, &id);
     F { env, pool, lp, trader, assets }
 }
@@ -186,9 +186,9 @@ fn constructor_rejects_bad_config() {
     let admin = Address::generate(&env);
     let a = env.register_stellar_asset_contract_v2(admin.clone()).address();
     let one = vec![&env, a.clone()];
-    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| env.register(OrbitalV2, (one, 100u32)))).is_err());
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| env.register(OrbitalV2, (one, 100u32, None::<Address>, Vec::<Option<Symbol>>::new(&env))))).is_err());
     let dup = vec![&env, a.clone(), a];
-    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| env.register(OrbitalV2, (dup, 100u32)))).is_err());
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| env.register(OrbitalV2, (dup, 100u32, None::<Address>, Vec::<Option<Symbol>>::new(&env))))).is_err());
 }
 
 /// CPU cost of the optimized WASM for multi-band swaps from a fresh 31-band
@@ -229,4 +229,84 @@ fn bump_renews_instance_ttl() {
     f.pool.bump();
     let ttl = f.env.as_contract(&f.pool.address, || f.env.storage().instance().get_ttl());
     assert!(ttl > TTL_THRESHOLD, "ttl {ttl}");
+}
+
+// ── Reflector depeg breaker ──────────────────────────────────────────
+
+mod feed {
+    use crate::oracle::{Asset, PriceData};
+    use soroban_sdk::{contract, contractimpl, Env, Symbol};
+
+    /// Stand-in Reflector for tests: one settable price per ticker, 14 decimals like Reflector.
+    #[contract]
+    pub struct Feed;
+
+    #[contractimpl]
+    impl Feed {
+        pub fn set(env: Env, ticker: Symbol, price: i128, timestamp: u64) {
+            env.storage().instance().set(&ticker, &PriceData { price, timestamp });
+        }
+        pub fn decimals(_env: Env) -> u32 {
+            14
+        }
+        pub fn lastprice(env: Env, asset: Asset) -> Option<PriceData> {
+            match asset {
+                Asset::Other(t) => env.storage().instance().get(&t),
+                Asset::Stellar(_) => None,
+            }
+        }
+    }
+}
+
+const ONE_USD: i128 = 100_000_000_000_000;
+
+fn guarded() -> (F, feed::FeedClient<'static>) {
+    let f = fixture(3);
+    f.env.ledger().set_timestamp(10_000);
+    let oracle = f.env.register(feed::Feed, ());
+    let feeds = vec![&f.env, Some(Symbol::new(&f.env, "USDC")), Some(Symbol::new(&f.env, "PYUSD")), None];
+    let id = f.env.register(OrbitalV2, (f.assets.clone(), 100u32, Some(oracle.clone()), feeds));
+    let pool = OrbitalV2Client::new(&f.env, &id);
+    pool.deposit(&f.lp, &30, &(1_000 * WAD), &max(&f), &100);
+    let feed = feed::FeedClient::new(&f.env, &oracle);
+    (F { pool, ..f }, feed)
+}
+
+#[test]
+fn breaker_blocks_inflow_of_a_depegged_asset_only() {
+    let (f, feed) = guarded();
+    let usdc = Symbol::new(&f.env, "USDC");
+    feed.set(&usdc, &(ONE_USD * 97 / 100), &9_900);
+    assert!(f.pool.depegged(&0));
+    assert_eq!(f.pool.try_quote(&0, &1, &UNIT), Err(Ok(Error::Depegged)));
+    assert_eq!(f.pool.try_swap(&f.trader, &0, &1, &UNIT, &1, &100), Err(Ok(Error::Depegged)));
+    // Buying the depegged asset out of the pool stays open, so LPs can shed it.
+    assert!(f.pool.swap(&f.trader, &1, &0, &UNIT, &1, &100) > 0);
+    // At $0.995 the asset is within 1% and trades again.
+    feed.set(&usdc, &(ONE_USD * 995 / 1000), &9_900);
+    assert!(!f.pool.depegged(&0));
+    assert!(f.pool.swap(&f.trader, &0, &1, &UNIT, &1, &100) > 0);
+}
+
+#[test]
+fn breaker_fails_open_without_fresh_evidence() {
+    let (f, feed) = guarded();
+    // No price published yet.
+    assert!(!f.pool.depegged(&1));
+    // Stale depeg price (older than 30 minutes) is ignored.
+    feed.set(&Symbol::new(&f.env, "PYUSD"), &(ONE_USD / 2), &(10_000 - 1_801));
+    assert!(!f.pool.depegged(&1));
+    assert!(f.pool.swap(&f.trader, &1, &0, &UNIT, &1, &100) > 0);
+    // Asset with no feed slot is never blocked.
+    assert!(!f.pool.depegged(&2));
+}
+
+#[test]
+fn oracle_config_must_match_assets() {
+    let f = fixture(2);
+    let oracle = Address::generate(&f.env);
+    let short = vec![&f.env, Some(Symbol::new(&f.env, "USDC"))];
+    let assets = f.assets.clone();
+    let env = f.env.clone();
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| env.register(OrbitalV2, (assets, 100u32, Some(oracle), short)))).is_err());
 }

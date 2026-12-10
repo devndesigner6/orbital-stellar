@@ -7,12 +7,14 @@
 pub mod engine;
 pub mod full_math;
 pub mod math;
+pub mod oracle;
 pub mod torus;
 
 use engine::{Amounts, EngineError, Pool, Position, MAX_ASSETS, MIN_FEE, SCALE};
 use full_math::U256;
 use math::{MathError, NUM_BANDS};
-use soroban_sdk::{contract, contracterror, contractevent, contractimpl, contracttype, token, Address, Bytes, Env, Vec};
+use oracle::Oracle;
+use soroban_sdk::{contract, contracterror, contractevent, contractimpl, contracttype, token, Address, Bytes, Env, Symbol, Vec};
 
 const TTL_THRESHOLD: u32 = 100_000;
 const TTL_TARGET: u32 = 500_000;
@@ -47,6 +49,8 @@ pub enum Error {
     InvalidBoundaryState = 25,
     FeeBucketShort = 26,
     MathError = 27,
+    /// Reflector reports the input asset below $0.99; the pool will not buy it.
+    Depegged = 28,
 }
 
 impl From<EngineError> for Error {
@@ -84,6 +88,7 @@ enum Key {
     Pool,
     Position(Address, u32),
     Owed(Address, u32),
+    Oracle,
 }
 
 #[contracttype]
@@ -175,10 +180,16 @@ pub struct OrbitalV2;
 
 #[contractimpl]
 impl OrbitalV2 {
-    pub fn __constructor(env: Env, tokens: Vec<Address>, fee: u32) -> Result<(), Error> {
+    /// `oracle`: optional Reflector feed with one ticker slot per asset. Immutable, no admin.
+    pub fn __constructor(env: Env, tokens: Vec<Address>, fee: u32, oracle: Option<Address>, feeds: Vec<Option<Symbol>>) -> Result<(), Error> {
         let n = tokens.len();
         if !(2..=MAX_ASSETS as u32).contains(&n) {
             return Err(Error::InvalidAssets);
+        }
+        match oracle {
+            Some(contract) if feeds.len() == n => env.storage().instance().set(&Key::Oracle, &Oracle { contract, feeds }),
+            None if feeds.is_empty() => {}
+            _ => return Err(Error::InvalidAssets),
         }
         if !(MIN_FEE..100_000).contains(&fee) {
             return Err(Error::InvalidFee);
@@ -206,6 +217,15 @@ impl OrbitalV2 {
 
     pub fn assets(env: Env) -> Vec<Address> {
         env.storage().instance().get(&Key::Tokens).unwrap()
+    }
+
+    pub fn oracle(env: Env) -> Option<Oracle> {
+        env.storage().instance().get(&Key::Oracle)
+    }
+
+    /// True when a fresh Reflector price puts `asset` below $0.99, so swaps into the pool with it are refused.
+    pub fn depegged(env: Env, asset: u32) -> bool {
+        Self::oracle(env.clone()).is_some_and(|o| oracle::depegged(&env, &o, asset))
     }
 
     pub fn fee(env: Env) -> u32 {
@@ -259,6 +279,7 @@ impl OrbitalV2 {
 
     /// (output, fee) in raw units for swapping `amount` raw of `from`.
     pub fn quote(env: Env, from: u32, to: u32, amount: i128) -> Result<(i128, i128), Error> {
+        require_peg(&env, from)?;
         let mut p = load_pool(&env);
         let (out, fee, _) = p.swap_exact_in(from as usize, to as usize, wad(amount)?)?;
         Ok((raw_down(out), raw_down(fee)))
@@ -337,6 +358,7 @@ impl OrbitalV2 {
     pub fn swap(env: Env, owner: Address, from: u32, to: u32, amount: i128, min_out: i128, deadline: u32) -> Result<i128, Error> {
         require_deadline(&env, deadline)?;
         owner.require_auth();
+        require_peg(&env, from)?;
         let mut p = load_pool(&env);
         let (out, fee, crossed) = p.swap_exact_in(from as usize, to as usize, wad(amount)?)?;
         let output = raw_down(out);
@@ -408,6 +430,10 @@ fn pay_or_defer(env: &Env, owner: &Address, asset: u32, amount: i128) {
         extend(env, &key);
         PayoutDeferred { owner: owner.clone(), asset, amount }.publish(env);
     }
+}
+
+fn require_peg(env: &Env, asset: u32) -> Result<(), Error> {
+    if OrbitalV2::depegged(env.clone(), asset) { Err(Error::Depegged) } else { Ok(()) }
 }
 
 fn band_index(id: u32) -> Result<usize, Error> {

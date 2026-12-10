@@ -6,17 +6,20 @@ import { color } from "@/constants";
 import { useStellar } from "@/components/providers/StellarProvider";
 import { BAND_BPS, DEFAULT_BAND, bandLabel } from "@/lib/bands";
 import { WAD, bandStatus, radiusForTotal } from "@/lib/orbital-v2";
-import { POOL, TOKENS, EXPLORER, units, decimal, read, u32, i128, address, amounts, invoke, server, addTrustline } from "@/lib/stellar";
+import { useT } from "@/lib/i18n";
+import { POOL, POOL_LABEL, TOKENS, EXPLORER, units, decimal, read, u32, i128, address, amounts, invoke, server, addTrustline } from "@/lib/stellar";
 
 // Quote one million WAD of radius, then scale: tight bands need very little capital per unit of radius.
 const PROBE = 1_000_000n * WAD;
 const bandName = (id: number) => `Band ${id + 1} · ${bandLabel(id)}`;
 
-export function StellarLiquidity({ withdraw = false }: { withdraw?: boolean }) {
+/** `fixedBand` locks the band (the Save screen picks it); otherwise the user chooses. */
+export function StellarLiquidity({ withdraw = false, fixedBand }: { withdraw?: boolean; fixedBand?: number }) {
   const { owner, pool, wallet, connect, submit, transactions } = useStellar();
+  const t = useT();
   const held = wallet?.holdings.filter((holding) => holding.r > 0n) ?? [];
   const [chosen, setBand] = useState(DEFAULT_BAND);
-  const band = withdraw && !held.some((holding) => holding.id === chosen) ? held[0]?.id ?? chosen : chosen;
+  const band = fixedBand ?? (withdraw && !held.some((holding) => holding.id === chosen) ? held[0]?.id ?? chosen : chosen);
   const [input, setInput] = useState("");
   const [preview, setPreview] = useState<{ amounts: bigint[]; r: bigint; key: string; time: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,20 +78,20 @@ export function StellarLiquidity({ withdraw = false }: { withdraw?: boolean }) {
   const options = withdraw ? held.map((holding) => holding.id) : BAND_BPS.map((_, id) => id);
   return <div className="max-w-xl space-y-px">
     <div className="p-6 space-y-5" style={{ backgroundColor: color.surface1 }}>
-      <h2 className="text-2xl tracking-tight">{withdraw ? "Remove liquidity" : "Add liquidity"}</h2>
+      <h2 className="text-2xl tracking-tight">{withdraw ? t("Remove liquidity", "Retirar liquidez") : fixedBand === undefined ? t("Add liquidity", "Agregar liquidez") : t("Deposit savings", "Depositar ahorros")}</h2>
       {withdraw && owner && wallet && held.length === 0 && <p className="text-sm" style={{ color: color.textMuted }}>You have no liquidity to remove.</p>}
-      <label className="flex items-center justify-between gap-4">Band<select className="p-2" style={{ backgroundColor: color.surface2 }} value={band} onChange={(event) => setBand(Number(event.target.value))} disabled={busy || options.length === 0}>{options.map((id) => <option key={id} value={id}>{bandName(id)}</option>)}</select></label>
-      <p className="text-xs leading-relaxed" style={{ color: color.textMuted }}>{BAND_BPS[band] ? `Provides liquidity while both prices stay above $${(BAND_BPS[band] / 10_000).toFixed(4)}. Tighter bands earn more per dollar near the peg.` : "Provides liquidity at every price."} {state && `${bandStatus(state)}.`}</p>
-      <label className="block">{withdraw ? "Percent of your band liquidity" : "Deposit size (USDC + PYUSD)"}<input inputMode={withdraw ? "numeric" : "decimal"} className="block w-full bg-transparent text-3xl py-3 outline-none" placeholder={withdraw ? "100" : "0.00"} value={input} onChange={(event) => setInput(event.target.value)} disabled={busy} /></label>
-      {TOKENS.map((token, index) => <div className="flex justify-between gap-4" key={token.symbol}><span>{withdraw ? "You receive" : "You deposit"} {token.symbol}</span><span>{current ? decimal(current.amounts[index]) : "Awaiting quote"}</span></div>)}
-      <p className="text-xs leading-relaxed" style={{ color: color.textMuted }}>The contract sets the exact token amounts for your share of the band. Input limits or minimum outputs use 10 bps tolerance. Swap fees accrue separately; collect them from Positions.</p>
-      <button className="w-full py-4 disabled:opacity-40" style={{ backgroundColor: color.textPrimary, color: color.bg }} disabled={busy || (!!owner && !current)} onClick={() => void act()}>{busy ? "Awaiting wallet and network…" : !owner ? "Connect Wallet" : withdraw ? "Review withdrawal" : "Review deposit"}</button>
+      {fixedBand === undefined && <label className="flex items-center justify-between gap-4">{t("Band", "Banda")}<select className="p-2" style={{ backgroundColor: color.surface2 }} value={band} onChange={(event) => setBand(Number(event.target.value))} disabled={busy || options.length === 0}>{options.map((id) => <option key={id} value={id}>{bandName(id)}</option>)}</select></label>}
+      <p className="text-xs leading-relaxed" style={{ color: color.textMuted }}>{BAND_BPS[band] ? t(`Provides liquidity while every asset stays above $${(BAND_BPS[band] / 10_000).toFixed(4)}. Tighter bands earn more per dollar near the peg.`, `Aporta liquidez mientras cada activo se mantenga sobre $${(BAND_BPS[band] / 10_000).toFixed(4)}. Las bandas más estrechas ganan más por dólar cerca de la paridad.`) : t("Provides liquidity at every price.", "Aporta liquidez a cualquier precio.")} {state && `${bandStatus(state)}.`}</p>
+      <label className="block">{withdraw ? t("Percent of your band liquidity", "Porcentaje de tu liquidez en la banda") : t(`Deposit size in dollars (${POOL_LABEL})`, `Monto a depositar en dólares (${POOL_LABEL})`)}<input inputMode={withdraw ? "numeric" : "decimal"} className="block w-full bg-transparent text-3xl py-3 outline-none" placeholder={withdraw ? "100" : "0.00"} value={input} onChange={(event) => setInput(event.target.value)} disabled={busy} /></label>
+      {TOKENS.map((token, index) => <div className="flex justify-between gap-4" key={token.symbol}><span>{withdraw ? t("You receive", "Recibes") : t("You deposit", "Depositas")} {token.symbol}</span><span>{current ? decimal(current.amounts[index]) : t("Awaiting quote", "Esperando cotización")}</span></div>)}
+      <p className="text-xs leading-relaxed" style={{ color: color.textMuted }}>{t("The contract sets the exact token amounts for your share of the band. Input limits or minimum outputs use 10 bps tolerance. Swap fees accrue separately; collect them from Positions.", "El contrato fija los montos exactos de cada token para tu parte de la banda, con 10 bps de tolerancia. Las comisiones de swap se acumulan aparte; cóbralas en Posiciones.")}</p>
+      <button className="w-full py-4 disabled:opacity-40" style={{ backgroundColor: color.textPrimary, color: color.bg }} disabled={busy || (!!owner && !current)} onClick={() => void act()}>{busy ? t("Awaiting wallet and network…", "Esperando billetera y red…") : !owner ? t("Connect Wallet", "Conectar billetera") : withdraw ? t("Review withdrawal", "Revisar retiro") : t("Review deposit", "Revisar depósito")}</button>
       {error && <p role="alert" className="text-sm" style={{ color: color.error }}>{error}</p>}
       {hash && <div className="text-sm space-y-2"><p role="status">{transactions.find((transaction) => transaction.hash === hash)?.status ?? "Submitted"}</p><a className="underline break-all" href={`${EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer">View transaction ↗</a></div>}
     </div>
-    {!withdraw && <div className="p-6 space-y-3" style={{ backgroundColor: color.surface1 }}><h3>Prepare your Stellar wallet</h3><p className="text-sm" style={{ color: color.textMuted }}>Fund test XLM, add asset trustlines, then request issuer-provided testnet tokens.</p>
-      <a href="https://laboratory.stellar.org/#account-creator?network=test" className="block underline" target="_blank" rel="noreferrer">Stellar Testnet funding ↗</a>
-      {TOKENS.map((token, index) => <div className="flex gap-5" key={token.symbol}><button className="underline disabled:opacity-40" disabled={busy} onClick={() => void act(index)}>Add {token.symbol} trustline</button><a className="underline" href={token.faucet} target="_blank" rel="noreferrer">{token.symbol} faucet ↗</a></div>)}
+    {!withdraw && <div className="p-6 space-y-3" style={{ backgroundColor: color.surface1 }}><h3>{t("Prepare your Stellar wallet", "Prepara tu billetera Stellar")}</h3><p className="text-sm" style={{ color: color.textMuted }}>{t("Fund test XLM, add asset trustlines, then request issuer-provided testnet tokens.", "Obtén XLM de prueba, agrega las líneas de confianza y pide tokens de testnet a cada emisor.")}</p>
+      <a href="https://laboratory.stellar.org/#account-creator?network=test" className="block underline" target="_blank" rel="noreferrer">{t("Stellar Testnet funding", "Fondos de Stellar Testnet")} ↗</a>
+      {TOKENS.map((token, index) => <div className="flex gap-5" key={token.symbol}><button className="underline disabled:opacity-40" disabled={busy} onClick={() => void act(index)}>{t(`Add ${token.symbol} trustline`, `Agregar línea de confianza ${token.symbol}`)}</button><a className="underline" href={token.faucet} target="_blank" rel="noreferrer">{t(`${token.symbol} faucet`, `Faucet de ${token.symbol}`)} ↗</a></div>)}
     </div>}
   </div>;
 }

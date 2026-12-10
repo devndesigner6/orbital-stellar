@@ -65,6 +65,7 @@ const ERRORS: Record<number, string> = {
   21: "This swap crosses too many bands at once. Try a smaller amount.",
   22: "There is not enough liquidity for this swap.",
   24: "There is not enough liquidity for this swap.",
+  28: "Reflector prices this asset below $0.99, so the pool will not buy it. You can still swap into it.",
 };
 
 /** A readable reason for a failed Orbital V2 call, from the RPC's simulation error text. */
