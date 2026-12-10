@@ -5,7 +5,7 @@ import { signedEnvelope } from "./stellar-transaction";
 import { NUM_BANDS } from "./bands";
 import { contractError, decodePool, positionRadius } from "./orbital-v2";
 import {
-  Account, Address, Asset, Contract, Networks, Operation, StrKey, TransactionBuilder,
+  Account, Address, Asset, Contract, Keypair, Networks, Operation, StrKey, TransactionBuilder,
   nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 
@@ -15,19 +15,20 @@ export const EXPLORER = "https://stellar.expert/explorer/testnet";
 /** `symbol` is for display; `code` is the classic asset code the trustline needs (Blend USDC shows as bUSDC but its code is USDC). */
 type Token = { symbol: string; code: string; issuer: string; contract: string; faucet: string; feed?: string; dex?: boolean };
 const KNOWN: Record<string, Omit<Token, "contract" | "issuer" | "code"> & { issuer?: string }> = {
-  CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA: { symbol: "USDC", issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", faucet: "https://faucet.circle.com/", feed: "USDC" },
-  CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP: { symbol: "PYUSD", issuer: "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G", faucet: "https://faucet.paxos.com/", feed: "PYUSD" },
+  CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA: { symbol: "USDC", issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", faucet: "https://faucet.circle.com/" },
+  CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP: { symbol: "PYUSD", issuer: "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G", faucet: "https://faucet.paxos.com/" },
   // Blend's testnet USDC (blend-capital/blend-utils); its issuer comes from the deploy record.
   // Blend's faucet does not hand it out, so the UI points at its Testnet DEX market instead.
   CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU: { symbol: "bUSDC", faucet: "", dex: true },
 };
-const v2 = deployments.testnetV2 as { assets: string[]; assetNames?: string[] };
+const v2 = deployments.testnetV2 as { assets: string[]; assetNames?: string[]; feeds?: (string | null)[] };
 /** Pool assets in contract index order, read from the deploy record. */
 export const TOKENS: Token[] = v2.assets.map((contract, i) => {
   const known = KNOWN[contract];
   const [code, issuer] = v2.assetNames?.[i]?.split(":") ?? [known?.symbol, known?.issuer];
   if (!known || !code || !issuer) throw new Error(`Pool asset ${contract} has no known issuer.`);
-  return { ...known, contract, code, issuer, faucet: known.dex ? `${EXPLORER}/asset/${code}-${issuer}` : known.faucet };
+  // Reflector tickers come from the deploy record, the same list the pool contract was built with.
+  return { ...known, contract, code, issuer, feed: v2.feeds?.[i] ?? undefined, faucet: known.dex ? `${EXPLORER}/asset/${code}-${issuer}` : known.faucet };
 });
 export const POOL_LABEL = TOKENS.map((token) => token.symbol).join(" / ");
 // V2 reads its own variable so a deployment still configured for V1 cannot point this UI at the V1 ABI.
@@ -148,12 +149,25 @@ export async function addTrustline(owner: string, index: number) {
   return submit(owner, transaction(account, Operation.changeTrust({ asset: new Asset(token.code, token.issuer) })));
 }
 
+/** True only when the ledger shows a classic account with no trustline for this pool asset. Smart accounts need none; read errors return false. */
+export async function missingTrustline(owner: string, index: number) {
+  const token = TOKENS[index];
+  if (!token || !StrKey.isValidEd25519PublicKey(owner) || owner === token.issuer) return false;
+  const key = xdr.LedgerKey.trustline(new xdr.LedgerKeyTrustLine({
+    accountId: Keypair.fromPublicKey(owner).xdrAccountId(),
+    asset: new Asset(token.code, token.issuer).toTrustLineXDRObject(),
+  }));
+  try { return (await server.getLedgerEntries(key)).entries.length === 0; }
+  catch { return false; }
+}
+
 export async function receipt(hash: string) {
-  for (let attempt = 0; attempt < 16; attempt++) {
+  // Poll for the whole 180 s validity window so a late confirmation is not left as pending.
+  for (let attempt = 0; attempt < 60; attempt++) {
     const result = await server.getTransaction(hash);
     if (result.status === "SUCCESS") return "Confirmed";
     if (result.status === "FAILED") return "Failed on-chain";
-    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
   }
   return "Confirmation pending";
 }

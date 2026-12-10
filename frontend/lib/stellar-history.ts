@@ -54,8 +54,11 @@ export async function fetchHistory(server: rpc.Server, contract: string, deployL
       ? await server.getEvents({ filters, cursor: next, limit: PAGE })
       : await server.getEvents({ filters, startLedger: from, limit: PAGE });
     for (const event of res.events) {
-      const row = parseEvent(event as unknown as RawEvent, owner, symbols, decimal);
-      if (row) seen.set(row.id, row);
+      // One malformed event drops its own row, not the whole history.
+      try {
+        const row = parseEvent(event as unknown as RawEvent, owner, symbols, decimal);
+        if (row) seen.set(row.id, row);
+      } catch { /* skip */ }
     }
     next = res.cursor;
     if (res.events.length < PAGE || !next) break;

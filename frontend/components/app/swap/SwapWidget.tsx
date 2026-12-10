@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowDown } from "@phosphor-icons/react";
 import { color } from "@/constants";
 import { useStellar } from "@/components/providers/StellarProvider";
-import { POOL, POOL_LABEL, TOKENS, EXPLORER, decimal, units, read, u32, i128, invoke, server } from "@/lib/stellar";
+import { POOL, POOL_LABEL, TOKENS, EXPLORER, decimal, units, read, u32, i128, invoke, server, missingTrustline } from "@/lib/stellar";
 import { minimumOutput } from "@/lib/stellar-amounts";
 import { ReflectorPrices } from "@/components/app/shared/ReflectorPrices";
 import { useT } from "@/lib/i18n";
@@ -22,6 +22,8 @@ export function SwapWidget() {
   const [busy, setBusy] = useState(false);
   const [hash, setHash] = useState("");
 
+  // Re-quote when reserves change, not every time the 30 s poll hands back a new pool object.
+  const reserves = pool?.reserves.join();
   useEffect(() => {
     let live = true;
     const timer = setTimeout(async () => {
@@ -39,7 +41,7 @@ export function SwapWidget() {
       finally { if (live) setQuoting(false); }
     }, 350);
     return () => { live = false; clearTimeout(timer); };
-  }, [input, from, to, pool]);
+  }, [input, from, to, reserves]);
 
   const current = quote && quote.input === input && quote.from === from && quote.to === to ? quote : null;
 
@@ -50,7 +52,7 @@ export function SwapWidget() {
       if (!quote || quote.input !== input || quote.from !== from || quote.to !== to || Date.now() - quote.time > 60_000) throw new Error("Refresh the quote before signing.");
       const amount = units(input);
       if (!wallet || wallet.balances[from] === null) throw new Error("Wait for your balance to load.");
-      if (wallet.balances[to] === null) throw new Error(t(`Add a ${TOKENS[to].symbol} trustline first (Save page, Prepare your wallet), or the payout is held in the pool for you to claim.`, `Primero agrega la línea de confianza de ${TOKENS[to].symbol} (página Ahorrar, Prepara tu billetera), o el pago queda retenido en el pool para que lo reclames.`));
+      if (wallet.balances[to] === null && await missingTrustline(owner, to)) throw new Error(t(`Add a ${TOKENS[to].symbol} trustline first (Save page, Prepare your Stellar wallet). Without it the pool holds your payout until you claim it.`, `Primero agrega la línea de confianza de ${TOKENS[to].symbol} (página Ahorrar, Prepara tu billetera Stellar). Sin ella el pool retiene tu pago hasta que lo reclames.`));
       if (wallet.balances[from]! < amount) throw new Error("Your token balance is too low.");
       if (!/^\d+$/.test(slippage)) throw new Error("Enter slippage in whole basis points.");
       const minimum = minimumOutput(quote.output, Number(slippage));

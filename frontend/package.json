@@ -16,9 +16,7 @@
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.8.0",
     "@phosphor-icons/react": "^2.1.10",
-    "@stellar/freighter-api": "^5.0.0",
     "@stellar/stellar-sdk": "^14.6.1",
-    "@types/katex": "^0.16.8",
     "clsx": "^2.1.1",
     "katex": "^0.17.0",
     "lucide-react": "^1.14.0",
@@ -32,6 +30,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/katex": "^0.16.8",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
