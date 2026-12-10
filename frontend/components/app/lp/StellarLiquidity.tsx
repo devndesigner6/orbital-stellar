@@ -6,7 +6,7 @@ import { color } from "@/constants";
 import { useStellar } from "@/components/providers/StellarProvider";
 import { BAND_BPS, DEFAULT_BAND, bandLabel } from "@/lib/bands";
 import { WAD, bandStatus, radiusForTotal } from "@/lib/orbital-v2";
-import { POOL, TOKENS, EXPLORER, units, decimal, read, u32, i128, address, amounts, invoke, server, addTrustline } from "@/lib/stellar";
+import { POOL, POOL_LABEL, TOKENS, EXPLORER, units, decimal, read, u32, i128, address, amounts, invoke, server, addTrustline } from "@/lib/stellar";
 
 // Quote one million WAD of radius, then scale: tight bands need very little capital per unit of radius.
 const PROBE = 1_000_000n * WAD;
@@ -79,7 +79,7 @@ export function StellarLiquidity({ withdraw = false }: { withdraw?: boolean }) {
       {withdraw && owner && wallet && held.length === 0 && <p className="text-sm" style={{ color: color.textMuted }}>You have no liquidity to remove.</p>}
       <label className="flex items-center justify-between gap-4">Band<select className="p-2" style={{ backgroundColor: color.surface2 }} value={band} onChange={(event) => setBand(Number(event.target.value))} disabled={busy || options.length === 0}>{options.map((id) => <option key={id} value={id}>{bandName(id)}</option>)}</select></label>
       <p className="text-xs leading-relaxed" style={{ color: color.textMuted }}>{BAND_BPS[band] ? `Provides liquidity while both prices stay above $${(BAND_BPS[band] / 10_000).toFixed(4)}. Tighter bands earn more per dollar near the peg.` : "Provides liquidity at every price."} {state && `${bandStatus(state)}.`}</p>
-      <label className="block">{withdraw ? "Percent of your band liquidity" : "Deposit size (USDC + PYUSD)"}<input inputMode={withdraw ? "numeric" : "decimal"} className="block w-full bg-transparent text-3xl py-3 outline-none" placeholder={withdraw ? "100" : "0.00"} value={input} onChange={(event) => setInput(event.target.value)} disabled={busy} /></label>
+      <label className="block">{withdraw ? "Percent of your band liquidity" : `Deposit size (${POOL_LABEL})`}<input inputMode={withdraw ? "numeric" : "decimal"} className="block w-full bg-transparent text-3xl py-3 outline-none" placeholder={withdraw ? "100" : "0.00"} value={input} onChange={(event) => setInput(event.target.value)} disabled={busy} /></label>
       {TOKENS.map((token, index) => <div className="flex justify-between gap-4" key={token.symbol}><span>{withdraw ? "You receive" : "You deposit"} {token.symbol}</span><span>{current ? decimal(current.amounts[index]) : "Awaiting quote"}</span></div>)}
       <p className="text-xs leading-relaxed" style={{ color: color.textMuted }}>The contract sets the exact token amounts for your share of the band. Input limits or minimum outputs use 10 bps tolerance. Swap fees accrue separately; collect them from Positions.</p>
       <button className="w-full py-4 disabled:opacity-40" style={{ backgroundColor: color.textPrimary, color: color.bg }} disabled={busy || (!!owner && !current)} onClick={() => void act()}>{busy ? "Awaiting wallet and network…" : !owner ? "Connect Wallet" : withdraw ? "Review withdrawal" : "Review deposit"}</button>

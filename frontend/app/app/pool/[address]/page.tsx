@@ -6,7 +6,7 @@ import { ArrowUpRight } from "@phosphor-icons/react";
 import { color, typography } from "@/constants";
 import { useStellar } from "@/components/providers/StellarProvider";
 import { TokenIcon } from "@/components/app/shared/TokenIcon";
-import { LEGACY_POOL, POOL, TOKENS, EXPLORER, decimal } from "@/lib/stellar";
+import { LEGACY_POOL, POOL, POOL_LABEL, TOKENS, EXPLORER, decimal } from "@/lib/stellar";
 import { bandLabel, NUM_BANDS } from "@/lib/bands";
 import { bandStatus, radiusShare } from "@/lib/orbital-v2";
 
@@ -21,7 +21,7 @@ export default function PoolDetailPage() {
     <header className="flex flex-wrap justify-between gap-7 mb-10">
       <div>
         <p className="mb-3 font-mono text-[11px] uppercase tracking-widest" style={{ color: color.textMuted }}>Orbital / Stellar Testnet</p>
-        <div className="flex items-center gap-3 mb-3">{TOKENS.map((token) => <TokenIcon key={token.symbol} symbol={token.symbol} size={28} />)}<h1 style={{ fontFamily: typography.h1.family, letterSpacing: typography.h1.letterSpacing }} className="text-[40px] leading-none ml-2">USDC / PYUSD</h1></div>
+        <div className="flex items-center gap-3 mb-3">{TOKENS.map((token) => <TokenIcon key={token.symbol} symbol={token.symbol} size={28} />)}<h1 style={{ fontFamily: typography.h1.family, letterSpacing: typography.h1.letterSpacing }} className="text-[40px] leading-none ml-2">{POOL_LABEL}</h1></div>
         <p className="text-sm leading-6 max-w-xl" style={{ color: color.textMuted }}>A single Soroban reserve basket traded on one curve. Each of the 31 depeg bands is a tick: liquidity in a band stays active until a price falls to its floor.</p>
       </div>
       <div className="flex items-start gap-2"><Link href={`/app/pool/${POOL}/add`} className="px-5 py-3 text-sm" style={{ backgroundColor: color.textPrimary, color: color.bg }}>Add liquidity</Link><Link href="/app/swap" className="px-5 py-3 text-sm" style={{ backgroundColor: color.surface2 }}>Swap</Link></div>

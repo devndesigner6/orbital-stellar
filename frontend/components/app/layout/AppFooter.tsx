@@ -1,5 +1,6 @@
 import { color } from "@/constants";
 import Link from "next/link";
+import { POOL_LABEL } from "@/lib/stellar";
 
 export function AppFooter() {
   return (
@@ -21,7 +22,7 @@ export function AppFooter() {
           color: color.textMuted,
         }}
       >
-        USDC · PYUSD
+        {POOL_LABEL}
       </span>
       <span
         style={{

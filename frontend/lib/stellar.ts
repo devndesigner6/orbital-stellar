@@ -12,10 +12,22 @@ import {
 export const NETWORK = Networks.TESTNET;
 export const RPC = "https://soroban-testnet.stellar.org";
 export const EXPLORER = "https://stellar.expert/explorer/testnet";
-export const TOKENS = [
-  { symbol: "USDC", issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", contract: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA", faucet: "https://faucet.circle.com/" },
-  { symbol: "PYUSD", issuer: "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G", contract: "CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP", faucet: "https://faucet.paxos.com/" },
-] as const;
+type Token = { symbol: string; issuer: string; contract: string; faucet: string; feed?: string };
+const KNOWN: Record<string, Omit<Token, "contract" | "issuer"> & { issuer?: string }> = {
+  CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA: { symbol: "USDC", issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", faucet: "https://faucet.circle.com/", feed: "USDC" },
+  CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP: { symbol: "PYUSD", issuer: "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G", faucet: "https://faucet.paxos.com/", feed: "PYUSD" },
+  // Blend's testnet USDC (blend-capital/blend-utils); its issuer comes from the deploy record.
+  CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU: { symbol: "bUSDC", faucet: "https://testnet.blend.capital/" },
+};
+const v2 = deployments.testnetV2 as { assets: string[]; assetNames?: string[] };
+/** Pool assets in contract index order, read from the deploy record. */
+export const TOKENS: Token[] = v2.assets.map((contract, i) => {
+  const known = KNOWN[contract];
+  const issuer = v2.assetNames?.[i]?.split(":")[1] ?? known?.issuer;
+  if (!known || !issuer) throw new Error(`Pool asset ${contract} has no known issuer.`);
+  return { ...known, contract, issuer };
+});
+export const POOL_LABEL = TOKENS.map((token) => token.symbol).join(" / ");
 // V2 reads its own variable so a deployment still configured for V1 cannot point this UI at the V1 ABI.
 const pool = (process.env.NEXT_PUBLIC_ORBITAL_V2_POOL ?? deployments.testnetV2.pool).trim();
 export const POOL = pool && StrKey.isValidContract(pool) ? pool : undefined;

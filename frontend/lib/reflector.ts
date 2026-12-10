@@ -18,9 +18,9 @@ export async function reflectorPrices() {
   const [decimals, base, ...feeds] = await Promise.all([
     read(id, "decimals"),
     read(id, "base"),
-    ...TOKENS.map(({ symbol: ticker }) => read(id, "lastprice", [
-      xdr.ScVal.scvVec([symbol("Other"), symbol(ticker)]),
-    ]).catch(() => null)),
+    ...TOKENS.map(({ feed }) => feed ? read(id, "lastprice", [
+      xdr.ScVal.scvVec([symbol("Other"), symbol(feed)]),
+    ]).catch(() => null) : null),
   ]);
   if (!Array.isArray(base.value) || base.value[0] !== "Other" || base.value[1] !== "USD") {
     throw new Error("Configured Reflector feed does not use USD as its reference currency.");

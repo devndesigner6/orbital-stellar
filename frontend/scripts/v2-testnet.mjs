@@ -11,17 +11,26 @@ import {
 const SEEDER = "GCY7JEODWJB5P3KU6SDN52GE5WWVMJOUVQUTLMQKKPBZVPDGLOLF3K2B";
 const WASM = new URL("../../soroban-v2/target/orbital_v2.optimized.wasm", import.meta.url);
 const RECORD = new URL("../../soroban/deployments.json", import.meta.url);
-const SALT = createHash("sha256").update("orbital-v2/testnet/2").digest(); // /1 is the pre-2bb7e52 deploy (testnetV2Legacy)
+const SALT = createHash("sha256").update("orbital-v2/testnet/3").digest(); // /1 pre-2bb7e52 (testnetV2Legacy), /2 two-asset pool (testnetV2TwoAsset)
 const WAD = 10n ** 18n;
 const FEE = 100; // hundredths of a bip: 1 bp
 const SEED_BANDS = [30, 15]; // full range, and the 0.98 depeg band
-const SEED_PER_BAND = 30_000_000n; // ~3 tokens of each asset per band
+// Raw 7-decimal units of each asset per seeded band; set from the seeder's faucet balances.
+const SEED_PER_BAND = BigInt(process.env.SEED_PER_BAND ?? "30000000");
+// Circle USDC, Paxos PYUSD, Blend's testnet USDC (blend-capital/blend-utils testnet.contracts.json).
+const ASSETS = [
+  "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP",
+  "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+];
+// Reflector Testnet USD feed and its ticker per asset (null: no feed, breaker stays open for it).
+const ORACLE = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
+const FEEDS = ["USDC", "PYUSD", null];
 
 const step = process.argv[2];
 const DRY_RUN = process.argv.includes("--dry-run");
 if (!["deploy", "seed", "prove"].includes(step)) throw new Error("usage: v2-testnet.mjs deploy|seed|prove [--dry-run]");
 const record = JSON.parse(await readFile(RECORD, "utf8"));
-const v1 = record.testnet;
 const server = new rpc.Server("https://soroban-testnet.stellar.org");
 if ((await server.getNetwork()).passphrase !== Networks.TESTNET) throw new Error("Refusing to sign on a non-Testnet network.");
 const secret = process.env.ORBITAL_TEST_SIGNER;
@@ -99,21 +108,32 @@ const exists = async () => {
 
 if (step === "deploy") {
   if (await exists()) throw new Error(`V2 already deployed at ${contractId}; refusing a duplicate deploy.`);
-  for (const [i, asset] of v1.assets.entries()) {
+  const assetNames = [];
+  for (const [i, asset] of ASSETS.entries()) {
     const decimals = await read(asset, "decimals");
     if (decimals !== 7) throw new Error(`Asset ${i} has ${decimals} decimals.`);
+    assetNames.push(await read(asset, "name")); // "CODE:ISSUER" for a Stellar Asset Contract
   }
+  const base = await read(ORACLE, "base");
+  if (base?.[0] !== "Other" || base?.[1] !== "USD") throw new Error("Reflector feed is not USD-denominated.");
   console.log(json({ contractId, wasmSha256: wasmHash.toString("hex"), wasmBytes: wasm.length }));
   const upload = await send("upload", Operation.uploadContractWasm({ wasm }));
   const created = await send("deploy", Operation.createCustomContract({
     address: new Address(SEEDER), wasmHash, salt: SALT,
-    constructorArgs: [xdr.ScVal.scvVec(v1.assets.map((a) => new Address(a).toScVal())), u32(FEE)],
+    constructorArgs: [xdr.ScVal.scvVec(ASSETS.map((a) => new Address(a).toScVal())), u32(FEE), new Address(ORACLE).toScVal(),
+      xdr.ScVal.scvVec(FEEDS.map((t) => (t ? xdr.ScVal.scvSymbol(t) : xdr.ScVal.scvVoid())))],
   }));
   if (!DRY_RUN) {
     const assets = await read(contractId, "assets");
-    if (json(assets) !== json(v1.assets)) throw new Error("Deployed V2 reports unexpected assets.");
+    if (json(assets) !== json(ASSETS)) throw new Error("Deployed V2 reports unexpected assets.");
+    const fresh = JSON.parse(await readFile(RECORD, "utf8"));
+    if (fresh.testnetV2 && fresh.testnetV2.pool !== contractId) {
+      fresh.testnetV2TwoAsset = fresh.testnetV2; // keep the replaced pool's receipts
+      delete fresh.testnetV2;
+      await writeFile(RECORD, JSON.stringify(fresh, null, 2) + "\n");
+    }
     await saveEvidence({ networkPassphrase: Networks.TESTNET, pool: contractId, wasmSha256: wasmHash.toString("hex"),
-      fee: FEE, assets, uploadTx: upload.hash, deployTx: created.hash, deployLedger: created.ledger });
+      fee: FEE, assets, assetNames, oracle: ORACLE, feeds: FEEDS, uploadTx: upload.hash, deployTx: created.hash, deployLedger: created.ledger });
   }
 }
 
@@ -136,7 +156,7 @@ if (step === "seed") {
 if (step === "prove") {
   if (!(await exists())) throw new Error("Deploy and seed V2 first.");
   const evidence = { swaps: [], before: await read(contractId, "state") };
-  for (const [from, to] of [[0, 1], [1, 0]]) {
+  for (const [from, to] of [[0, 1], [1, 2], [2, 0]]) {
     const amount = 1_000_000n; // 0.1 token
     const [quoted, fee] = await read(contractId, "quote", [u32(from), u32(to), i128(amount)]);
     const { sequence } = await server.getLatestLedger();

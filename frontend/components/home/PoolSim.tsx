@@ -4,7 +4,7 @@ import Link from "next/link";
 import { color, typography } from "@/constants";
 import { SectionLabel } from "./SectionLabel";
 import { useStellar } from "@/components/providers/StellarProvider";
-import { TOKENS, POOL, decimal } from "@/lib/stellar";
+import { TOKENS, POOL, POOL_LABEL, decimal } from "@/lib/stellar";
 import { bandLabel } from "@/lib/bands";
 import { bandStatus, radiusShare } from "@/lib/orbital-v2";
 
@@ -13,7 +13,7 @@ export function LiveReserves() {
   return <section className="mx-6 my-1">
     <SectionLabel border chapter="VII" section="06" path="ORBITAL / LIVE RESERVES" />
     <div className="pt-20 pb-12"><h2 style={{ fontFamily: typography.h1.family, fontSize: "clamp(40px, 5vw, 72px)", lineHeight: 1.05, letterSpacing: "-0.04em", color: color.textPrimary }}>Read the reserves.<br /><span style={{ color: color.textMuted }}>Directly from Stellar.</span></h2></div>
-    <div className="flex flex-wrap justify-between gap-4 mb-6 text-xs uppercase tracking-widest" style={{ color: color.textMuted }}><span>USDC / PYUSD · Stellar Testnet</span><span>{ledger ? `Ledger ${ledger.toLocaleString()}` : "Connecting to Stellar RPC"}</span></div>
+    <div className="flex flex-wrap justify-between gap-4 mb-6 text-xs uppercase tracking-widest" style={{ color: color.textMuted }}><span>{POOL_LABEL} · Stellar Testnet</span><span>{ledger ? `Ledger ${ledger.toLocaleString()}` : "Connecting to Stellar RPC"}</span></div>
     {loading && <p role="status" className="mb-8">Reading contract state…</p>}
     {error && <p role="alert" className="mb-8" style={{ color: color.error }}>{error} <button className="underline" onClick={() => void refresh()}>Retry</button></p>}
     {pool && <div className="grid md:grid-cols-3 gap-px mb-8">
