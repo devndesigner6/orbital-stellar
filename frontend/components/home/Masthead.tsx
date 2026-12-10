@@ -91,7 +91,7 @@ export function Masthead() {
             segments={[
               { t: "One pool", v: "on" },
               { t: " for ", v: "off" },
-              { t: "two", v: "on" },
+              { t: "three", v: "on" },
               { t: " ", v: "off" },
               { t: "stablecoins", v: "on" },
               { t: ".", v: "green" },

@@ -36,7 +36,7 @@ const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
     : "http://localhost:3000";
 const TITLE = "Orbital | Stablecoin liquidity for Stellar";
 const DESCRIPTION =
-  "Concentrated stablecoin liquidity for Stellar Testnet. Orbital brings USDC and PYUSD into one pool design powered by a Soroban contract.";
+  "Concentrated stablecoin liquidity for Stellar Testnet. Orbital puts USDC, PYUSD and Blend testnet USDC in one pool, powered by a Soroban contract.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   authors: [{ name: "Hemanth Peddada", url: "https://hemanthme.in" }],
   keywords: [
     "Orbital", "Soroban contract", "stablecoin AMM", "concentrated liquidity",
-    "Stellar", "Stellar Testnet", "USDC", "PYUSD", "DeFi", "Soroban", "Reflector", "Paradigm Orbital",
+    "Stellar", "Stellar Testnet", "USDC", "PYUSD", "Blend", "DeFi", "Soroban", "Reflector", "Paradigm Orbital",
   ],
   // `images` and `icons` are intentionally omitted: app/opengraph-image.tsx,
   // app/icon.svg and app/apple-icon.tsx are picked up by Next's file

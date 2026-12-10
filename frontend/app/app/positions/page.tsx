@@ -39,7 +39,7 @@ export default function PositionsPage() {
     {wallet && <>
       <div className="mb-10">
         <h2 className="text-xl mb-4">Wallet assets</h2>
-        <div className="grid sm:grid-cols-2 gap-px" style={{ backgroundColor: color.borderSubtle }}>{TOKENS.map((token, index) => <div key={token.symbol} className="p-5" style={{ backgroundColor: color.surface1 }}>
+        <div className="grid sm:grid-cols-3 gap-px" style={{ backgroundColor: color.borderSubtle }}>{TOKENS.map((token, index) => <div key={token.symbol} className="p-5" style={{ backgroundColor: color.surface1 }}>
           <div className="flex items-center gap-3 mb-5"><TokenIcon symbol={token.symbol} size={28} /><span>{token.symbol}</span></div>
           <p className="font-mono text-2xl tabular-nums">{wallet.balances[index] === null ? "Unavailable" : decimal(wallet.balances[index]!)}</p>
           {wallet.owed[index] > 0n && <div className="mt-4 text-sm space-y-2"><p style={{ color: color.textMuted }}>{decimal(wallet.owed[index])} {token.symbol} is held for you because a transfer to your account was refused (for example, a missing trustline).</p><button className="underline disabled:opacity-40" disabled={!!busy} onClick={() => void send(`claim-${index}`, "Claim", "claim_owed", index)}>{busy === `claim-${index}` ? "Awaiting wallet…" : `Claim ${token.symbol}`}</button></div>}
@@ -53,9 +53,9 @@ export default function PositionsPage() {
         const fees = holding.fees?.some((fee) => fee > 0n);
         return <article key={holding.id} className="p-5 sm:p-7" style={{ backgroundColor: color.surface1 }}>
           <div className="flex flex-wrap justify-between gap-3 mb-6"><div><p className="text-xs uppercase tracking-widest mb-2" style={{ color: color.textMuted }}>Band {holding.id + 1}{band ? ` / ${bandStatus(band)}` : ""}</p><h3 className="text-2xl">{bandLabel(holding.id)}</h3></div><Link className="text-sm underline underline-offset-4" href={`/app/pool/${POOL}`}>View pool <ArrowUpRight size={14} className="inline" /></Link></div>
-          <div className="grid sm:grid-cols-3 gap-5">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <div><p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: color.textMuted }}>Your share of the band</p><p className="font-mono text-lg tabular-nums">{band ? radiusShare(holding.r, band.r) : "Reading…"}</p></div>
-            {TOKENS.map((token, index) => <div key={token.symbol}><p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: color.textMuted }}>Redeemable {token.symbol}</p><p className="font-mono text-lg tabular-nums">{holding.claimable ? decimal(holding.claimable[index]) : "Unavailable"}</p></div>)}
+            {TOKENS.map((token, index) => <div key={token.symbol}><p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: color.textMuted }}>Redeemable <span className="normal-case">{token.symbol}</span></p><p className="font-mono text-lg tabular-nums">{holding.claimable ? decimal(holding.claimable[index]) : "Unavailable"}</p></div>)}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 mt-6 pt-5 border-t" style={{ borderColor: color.borderSubtle }}>
             <p className="text-sm">Uncollected fees: {holding.fees ? TOKENS.map((token, index) => `${decimal(holding.fees![index])} ${token.symbol}`).join(" · ") : "Unavailable"}</p>

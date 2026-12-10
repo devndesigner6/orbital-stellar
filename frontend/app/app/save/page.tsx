@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { color, typography } from "@/constants";
 import { useStellar } from "@/components/providers/StellarProvider";
 import { StellarLiquidity } from "@/components/app/lp/StellarLiquidity";
 import { BAND_BPS, FULL_RANGE_BAND, bandLabel } from "@/lib/bands";
-import { reflectorPrices } from "@/lib/reflector";
+import { ReflectorPrices } from "@/components/app/shared/ReflectorPrices";
 import { useT } from "@/lib/i18n";
 import { POOL_LABEL, TOKENS, decimal } from "@/lib/stellar";
 
 // Three protection levels mapped onto the pool's fixed depeg bands.
 const LEVELS = [
-  { band: BAND_BPS.indexOf(9900), en: "Steady", es: "Estable", noteEn: "Earns the most near $1. Stops trading the moment any coin slips under $0.99.", noteEs: "Gana más cerca de $1. Deja de operar apenas una moneda baja de $0.99." },
-  { band: BAND_BPS.indexOf(9500), en: "Balanced", es: "Equilibrado", noteEn: "Keeps earning through small wobbles. Stops trading under $0.95.", noteEs: "Sigue ganando en oscilaciones pequeñas. Deja de operar bajo $0.95." },
+  { band: BAND_BPS.indexOf(9900), en: "Steady", es: "Estable", noteEn: "Earns the most near $1. Stops trading once the pool price of any coin falls under $0.99.", noteEs: "Gana más cerca de $1. Deja de operar cuando el precio de una moneda en el pool baja de $0.99." },
+  { band: BAND_BPS.indexOf(9500), en: "Balanced", es: "Equilibrado", noteEn: "Keeps earning through small wobbles. Stops trading once a coin trades under $0.95 in the pool.", noteEs: "Sigue ganando en oscilaciones pequeñas. Deja de operar cuando una moneda baja de $0.95 en el pool." },
   { band: FULL_RANGE_BAND, en: "Always on", es: "Siempre activo", noteEn: "Trades at every price. Earns the least per dollar and is never switched off.", noteEs: "Opera a cualquier precio. Gana menos por dólar y nunca se apaga." },
 ];
 
@@ -20,15 +20,8 @@ export default function SavePage() {
   const t = useT();
   const { wallet } = useStellar();
   const [level, setLevel] = useState(1);
-  const [prices, setPrices] = useState<Awaited<ReturnType<typeof reflectorPrices>>>(null);
   const band = LEVELS[level].band;
   const floor = BAND_BPS[band] / 10_000;
-
-  useEffect(() => {
-    let live = true;
-    reflectorPrices().then((result) => { if (live) setPrices(result); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
 
   const held = wallet?.holdings.filter((holding) => holding.r > 0n) ?? [];
   const sum = (pick: (holding: (typeof held)[number]) => bigint[] | null) =>
@@ -42,8 +35,8 @@ export default function SavePage() {
       <p className="mb-3 font-mono text-[11px] uppercase tracking-widest" style={{ color: color.textMuted }}>Orbital / {t("Save", "Ahorrar")}</p>
       <h1 style={{ fontFamily: typography.h1.family, letterSpacing: typography.h1.letterSpacing }} className="text-[40px] leading-none mb-4">{t("Earn on digital dollars, with a floor you choose", "Gana con dólares digitales, con un piso que tú eliges")}</h1>
       <p className="text-sm leading-6" style={{ color: color.textMuted }}>{t(
-        `Your dollars sit in one pool of ${POOL_LABEL} and earn a fee on every swap. Pick how far a coin may fall before your savings stop trading. Below that floor the pool no longer sells you more of the falling coin, so a depeg cannot drain your deposit into it.`,
-        `Tus dólares quedan en un pool de ${POOL_LABEL} y ganan una comisión en cada swap. Elige cuánto puede caer una moneda antes de que tus ahorros dejen de operar. Bajo ese piso el pool ya no te vende más de la moneda que cae, así una pérdida de paridad no vacía tu depósito hacia ella.`,
+        `Your dollars sit in one pool of ${POOL_LABEL} and earn a fee on every swap. Pick how far a coin may fall before your savings stop trading. Down to that floor your share can fill up with a falling coin; past it your band stops trading, so a deeper depeg cannot drain it further.`,
+        `Tus dólares quedan en un pool de ${POOL_LABEL} y ganan una comisión en cada swap. Elige cuánto puede caer una moneda antes de que tus ahorros dejen de operar. Hasta ese piso tu parte puede llenarse de la moneda que cae; pasado el piso tu banda deja de operar, así una caída mayor no la sigue vaciando.`,
       )}</p>
     </header>
 
@@ -53,9 +46,9 @@ export default function SavePage() {
     </div>}
 
     <h2 className="text-xl mb-4">{t("1. Choose your protection", "1. Elige tu protección")}</h2>
-    <div className="grid sm:grid-cols-3 gap-px mb-10" role="radiogroup" style={{ backgroundColor: color.borderSubtle }}>{LEVELS.map((option, index) =>
+    <div className="grid sm:grid-cols-3 gap-px mb-10" role="radiogroup" aria-label={t("Protection level", "Nivel de protección")} style={{ backgroundColor: color.borderSubtle }}>{LEVELS.map((option, index) =>
       <button key={option.band} role="radio" aria-checked={index === level} onClick={() => setLevel(index)} className="p-6 text-left"
-        style={{ backgroundColor: index === level ? color.surface2 : color.surface1, outline: index === level ? `1px solid ${color.textPrimary}` : "none" }}>
+        style={{ backgroundColor: index === level ? color.surface2 : color.surface1, boxShadow: index === level ? `inset 0 0 0 1px ${color.textPrimary}` : "none" }}>
         <p className="text-lg mb-1">{t(option.en, option.es)}</p>
         <p className="font-mono text-xs mb-3" style={{ color: color.textMuted }}>{t("Floor", "Piso")}: {option.band === FULL_RANGE_BAND ? t("none", "ninguno") : bandLabel(option.band)}</p>
         <p className="text-sm leading-6" style={{ color: color.textSecondary }}>{t(option.noteEn, option.noteEs)}</p>
@@ -75,11 +68,9 @@ export default function SavePage() {
                 `Sobre $${floor.toFixed(2)} tu depósito sigue operando y ganando. Si una moneda cae bajo $${floor.toFixed(2)}, tu banda queda fija en su límite y deja de operar hasta que los precios vuelvan.`)
             : t("This level never stops trading. It earns through any depeg but can end up holding more of a falling coin.",
                 "Este nivel nunca deja de operar. Gana durante cualquier pérdida de paridad, pero puede terminar con más de la moneda que cae.")}</p>
-          <p>{t("On top of that, the pool contract reads Reflector's on-chain USD prices and refuses to buy any coin priced under $0.99, for every saver.",
-                "Además, el contrato del pool lee los precios en USD de Reflector en la cadena y se niega a comprar cualquier moneda bajo $0.99, para todos los ahorristas.")}</p>
           <div className="border-t pt-4" style={{ borderColor: color.borderSubtle }}>
             <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: color.textMuted }}>{t("Reflector prices now", "Precios de Reflector ahora")}</p>
-            {TOKENS.map((token, index) => <div key={token.symbol} className="flex justify-between py-1"><span>{token.symbol}</span><span className="font-mono">{prices?.[index] ? `$${prices[index]!.price}${prices[index]!.stale ? t(" · stale", " · desactualizado") : ""}` : t("No feed", "Sin feed")}</span></div>)}
+            <ReflectorPrices />
           </div>
         </div>
       </div>

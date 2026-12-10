@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStellar } from "@/components/providers/StellarProvider";
 import { color, typography } from "@/constants";
 import { List as Menu, X } from "@phosphor-icons/react";
@@ -39,6 +39,8 @@ export function AppNav() {
   const showConnectedWallet = isConnected && address;
   const lang = useLang();
   const t = useT();
+  // Screen readers pick pronunciation from <html lang>, which the server renders as "en".
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   return (
     <>
@@ -73,11 +75,13 @@ export function AppNav() {
           {LINKS.map(({ href, label, es }) => {
             const active =
               pathname === href ||
-              (href !== "/app/swap" && pathname.startsWith(href));
+              (href !== "/app/swap" && pathname.startsWith(href)) ||
+              (href === "/app/pools" && pathname.startsWith("/app/pool/"));
             return (
               <Link
                 key={href}
                 href={href}
+                aria-current={active ? "page" : undefined}
                 style={{
                   fontFamily: typography.p2.family,
                   fontSize: typography.p2.size,
@@ -198,11 +202,13 @@ export function AppNav() {
           {LINKS.map(({ href, label, es }) => {
             const active =
               pathname === href ||
-              (href !== "/app/swap" && pathname.startsWith(href));
+              (href !== "/app/swap" && pathname.startsWith(href)) ||
+              (href === "/app/pools" && pathname.startsWith("/app/pool/"));
             return (
               <Link
                 key={href}
                 href={href}
+                aria-current={active ? "page" : undefined}
                 onClick={() => setMenuPath(null)}
                 className="flex items-center py-3"
                 style={{

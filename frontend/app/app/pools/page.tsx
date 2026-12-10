@@ -20,13 +20,13 @@ export default function PoolsPage() {
       <p className="max-w-xl text-sm leading-6" style={{ color: color.textMuted }}>One shared asset basket on a single curve. Each depeg band concentrates liquidity down to its own price floor.</p>
     </header>
 
-    <div className="grid gap-px md:grid-cols-3 mb-10" style={{ backgroundColor: color.borderSubtle }}>
+    <div className="grid gap-px sm:grid-cols-2 lg:grid-cols-4 mb-10" style={{ backgroundColor: color.borderSubtle }}>
       <div className="p-5" style={{ backgroundColor: color.surface1 }}>
         <p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Pool</p>
         <div className="flex items-center gap-2">{TOKENS.map((token) => <TokenIcon key={token.symbol} symbol={token.symbol} size={24} />)}<span className="ml-2 text-lg">{POOL_LABEL}</span></div>
       </div>
       {TOKENS.map((token, index) => <div className="p-5" style={{ backgroundColor: color.surface1 }} key={token.symbol}>
-        <p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Total {token.symbol} reserves</p>
+        <p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Total <span className="normal-case">{token.symbol}</span> reserves</p>
         <p className="font-mono text-xl tabular-nums">{pool ? decimal(pool.reserves[index]) : error ? "Unavailable" : "Reading…"}</p>
       </div>)}
     </div>

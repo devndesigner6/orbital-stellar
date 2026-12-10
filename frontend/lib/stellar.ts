@@ -12,20 +12,22 @@ import {
 export const NETWORK = Networks.TESTNET;
 export const RPC = "https://soroban-testnet.stellar.org";
 export const EXPLORER = "https://stellar.expert/explorer/testnet";
-type Token = { symbol: string; issuer: string; contract: string; faucet: string; feed?: string };
-const KNOWN: Record<string, Omit<Token, "contract" | "issuer"> & { issuer?: string }> = {
+/** `symbol` is for display; `code` is the classic asset code the trustline needs (Blend USDC shows as bUSDC but its code is USDC). */
+type Token = { symbol: string; code: string; issuer: string; contract: string; faucet: string; feed?: string; dex?: boolean };
+const KNOWN: Record<string, Omit<Token, "contract" | "issuer" | "code"> & { issuer?: string }> = {
   CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA: { symbol: "USDC", issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", faucet: "https://faucet.circle.com/", feed: "USDC" },
   CACZL3MGXXP3O6ROMB4Q36ROFULRWD6QARPE3AKWPSWMYZVF2474CBXP: { symbol: "PYUSD", issuer: "GBT2KJDKUZYZTQPCSR57VZT5NJHI4H7FOB5LT5FPRWSR7I5B4FS3UU7G", faucet: "https://faucet.paxos.com/", feed: "PYUSD" },
   // Blend's testnet USDC (blend-capital/blend-utils); its issuer comes from the deploy record.
-  CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU: { symbol: "bUSDC", faucet: "https://testnet.blend.capital/" },
+  // Blend's faucet does not hand it out, so the UI points at its Testnet DEX market instead.
+  CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU: { symbol: "bUSDC", faucet: "", dex: true },
 };
 const v2 = deployments.testnetV2 as { assets: string[]; assetNames?: string[] };
 /** Pool assets in contract index order, read from the deploy record. */
 export const TOKENS: Token[] = v2.assets.map((contract, i) => {
   const known = KNOWN[contract];
-  const issuer = v2.assetNames?.[i]?.split(":")[1] ?? known?.issuer;
-  if (!known || !issuer) throw new Error(`Pool asset ${contract} has no known issuer.`);
-  return { ...known, contract, issuer };
+  const [code, issuer] = v2.assetNames?.[i]?.split(":") ?? [known?.symbol, known?.issuer];
+  if (!known || !code || !issuer) throw new Error(`Pool asset ${contract} has no known issuer.`);
+  return { ...known, contract, code, issuer, faucet: known.dex ? `${EXPLORER}/asset/${code}-${issuer}` : known.faucet };
 });
 export const POOL_LABEL = TOKENS.map((token) => token.symbol).join(" / ");
 // V2 reads its own variable so a deployment still configured for V1 cannot point this UI at the V1 ABI.
@@ -46,7 +48,7 @@ function operation(contract: string, method: string, args: xdr.ScVal[]) {
 
 function transaction(source: Account, op: ReturnType<typeof operation> | ReturnType<typeof Operation.changeTrust>) {
   return new TransactionBuilder(source, { fee: "1000", networkPassphrase: NETWORK })
-    .addOperation(op).setTimeout(75).build();
+    .addOperation(op).setTimeout(180).build();
 }
 
 export async function read(contract: string, method: string, args: xdr.ScVal[] = []) {
@@ -143,7 +145,7 @@ export async function addTrustline(owner: string, index: number) {
   const token = TOKENS[index];
   if (!token) throw new Error("Unknown Stellar asset.");
   const account = await server.getAccount(owner);
-  return submit(owner, transaction(account, Operation.changeTrust({ asset: new Asset(token.symbol, token.issuer) })));
+  return submit(owner, transaction(account, Operation.changeTrust({ asset: new Asset(token.code, token.issuer) })));
 }
 
 export async function receipt(hash: string) {

@@ -4,19 +4,13 @@ const TEAM = [
   { name: "Hemanth Peddada", role: "DEVELOPER", initial: "H" },
 ];
 
+// The app's real screens, in nav order.
 const CHAPTERS = [
-  { numeral: "I", label: "Introduction", muted: false },
-  { numeral: "II", label: "Swap", muted: false },
-  { numeral: "01", label: "Swap Widget", muted: true },
-  { numeral: "02", label: "Quotes", muted: true },
-  { numeral: "03", label: "Transaction Details", muted: true },
-  { numeral: "III", label: "Pools", muted: false },
-  { numeral: "01", label: "Pools List", muted: true },
-  { numeral: "02", label: "Pool Details", muted: true },
-  { numeral: "IV", label: "Positions", muted: false },
-  { numeral: "01", label: "Positions Overview", muted: true },
-  { numeral: "V", label: "Transactions", muted: false },
-  { numeral: "VI", label: "System", muted: false },
+  { numeral: "I", label: "Save", href: "/app/save" },
+  { numeral: "II", label: "Swap", href: "/app/swap" },
+  { numeral: "III", label: "Pools", href: "/app/pools" },
+  { numeral: "IV", label: "Positions", href: "/app/positions" },
+  { numeral: "V", label: "Transactions", href: "/app/transactions" },
 ];
 
 const TOOLS = [
@@ -151,20 +145,22 @@ export function Footer() {
                   style={{
                     fontFamily: typography.p2.family,
                     fontSize: typography.p2.size,
-                    color: c.muted ? color.textMuted : color.textPrimary,
+                    color: color.textMuted,
                   }}
                 >
                   {c.numeral}
                 </span>
-                <span
+                <a
+                  href={c.href}
+                  className="hover:underline underline-offset-4"
                   style={{
                     fontFamily: typography.p2.family,
                     fontSize: typography.p2.size,
-                    color: c.muted ? color.textMuted : color.textPrimary,
+                    color: color.textPrimary,
                   }}
                 >
                   {c.label}
-                </span>
+                </a>
               </li>
             ))}
           </ul>
