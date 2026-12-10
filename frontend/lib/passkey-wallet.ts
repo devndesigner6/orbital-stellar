@@ -2,6 +2,7 @@ import {
   Account, Address, Keypair, Networks, Operation, StrKey, TransactionBuilder, rpc, xdr,
 } from "@stellar/stellar-sdk";
 import type { SmartAccountKit } from "smart-account-kit";
+import { contractError } from "./orbital-v2";
 
 // Testnet deployments from the Smart Account Kit (stellar-accounts v0.8.0).
 const RPC_URL = "https://soroban-testnet.stellar.org";
@@ -30,7 +31,9 @@ async function feePayer() {
   }
   const keypair = Keypair.fromSecret(secret);
   try { return { keypair, account: await server.getAccount(keypair.publicKey()) }; }
-  catch {
+  catch (error) {
+    // Fund only a key the network has never seen; any other failure is an RPC problem, not a funding one.
+    if (!/not found/i.test(error instanceof Error ? error.message : "")) throw new Error("Stellar RPC is unavailable. Retry in a moment.");
     const funded = await fetch("https://friendbot.stellar.org/?addr=" + keypair.publicKey());
     if (!funded.ok) throw new Error("Testnet fee funding failed. Retry in a minute.");
     return { keypair, account: await server.getAccount(keypair.publicKey()) };
@@ -40,10 +43,10 @@ async function feePayer() {
 async function send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], source?: Awaited<ReturnType<typeof feePayer>>) {
   const { keypair, account } = source ?? await feePayer();
   const build = (from: Account) => new TransactionBuilder(from, { fee: "1000", networkPassphrase: Networks.TESTNET })
-    .addOperation(Operation.invokeHostFunction({ func, auth })).setTimeout(75).build();
+    .addOperation(Operation.invokeHostFunction({ func, auth })).setTimeout(180).build();
   const raw = build(new Account(account.accountId(), account.sequenceNumber()));
   const sim = await server.simulateTransaction(raw);
-  if (!rpc.Api.isSimulationSuccess(sim)) throw new Error("Transaction simulation failed. Check your smart account balances and quote.");
+  if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(contractError(rpc.Api.isSimulationError(sim) ? sim.error : undefined, "Transaction simulation failed. Check your smart account balances and quote."));
   const tx = rpc.assembleTransaction(raw, sim).build();
   tx.sign(keypair);
   const sent = await server.sendTransaction(tx);
@@ -90,9 +93,9 @@ export async function invokeWithPasskey(owner: string, operation: xdr.Operation)
   const func = operation.body().invokeHostFunctionOp().hostFunction();
   const payer = await feePayer();
   const recording = new TransactionBuilder(new Account(payer.account.accountId(), payer.account.sequenceNumber()), { fee: "1000", networkPassphrase: Networks.TESTNET })
-    .addOperation(Operation.invokeHostFunction({ func, auth: [] })).setTimeout(75).build();
+    .addOperation(Operation.invokeHostFunction({ func, auth: [] })).setTimeout(180).build();
   const sim = await server.simulateTransaction(recording);
-  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new Error("Transaction simulation failed. Check your smart account balances and quote.");
+  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new Error(contractError(rpc.Api.isSimulationError(sim) ? sim.error : undefined, "Transaction simulation failed. Check your smart account balances and quote."));
   const auth: xdr.SorobanAuthorizationEntry[] = [];
   for (const entry of sim.result.auth) {
     const credentials = entry.credentials();

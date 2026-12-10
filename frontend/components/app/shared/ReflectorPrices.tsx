@@ -12,19 +12,20 @@ const list = (symbols: string[], and: string) =>
 /** Live Reflector USD prices for the pool assets, and which of them the on-chain breaker can guard. */
 export function ReflectorPrices() {
   const t = useT();
-  const [prices, setPrices] = useState<ReflectorReading[] | null | undefined>(undefined);
+  const [prices, setPrices] = useState<ReflectorReading[] | undefined>(undefined);
 
   useEffect(() => {
     let live = true;
-    const update = () => reflectorPrices().then((result) => { if (live) setPrices(result); }).catch(() => { if (live) setPrices(null); });
-    void update();
-    const timer = setInterval(() => void update(), 60_000);
+    const update = (force = false) => { if (force || !document.hidden) void reflectorPrices().then((result) => { if (live) setPrices(result); }); };
+    update(true);
+    const timer = setInterval(() => update(), 60_000);
     return () => { live = false; clearInterval(timer); };
   }, []);
 
   const and = t("and", "y");
   const uncovered = prices ? TOKENS.filter((_, index) => prices[index] === NO_FEED).map((token) => token.symbol) : [];
   const covered = prices ? TOKENS.filter((_, index) => prices[index] && prices[index] !== NO_FEED).map((token) => token.symbol) : [];
+  const unreachable = prices ? TOKENS.some((_, index) => prices[index] === null) : false;
 
   return <div>
     {TOKENS.map((token, index) => {
@@ -44,6 +45,7 @@ export function ReflectorPrices() {
         `Reflector's Testnet oracle publishes no price for ${list(uncovered, and)}, so ${uncovered.length > 1 ? "they trade" : "it trades"} with band floors as the only depeg protection. `,
         `El oráculo de Reflector en Testnet no publica precio para ${list(uncovered, and)}, así que ${uncovered.length > 1 ? "operan" : "opera"} solo con el piso de cada banda como protección. `,
       )}
+      {unreachable && t("Reflector could not be read just now; retrying every minute. ", "No se pudo leer Reflector ahora; se reintenta cada minuto. ")}
       {t("A missing or stale price never blocks a swap.", "Un precio ausente o desactualizado nunca bloquea un swap.")}
     </p>
   </div>;

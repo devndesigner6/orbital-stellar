@@ -28,6 +28,8 @@ export function StellarLiquidity({ withdraw = false, fixedBand }: { withdraw?: b
   const position = wallet?.positions[band] ?? 0n;
   const key = `${withdraw}:${band}:${input}:${position}`;
 
+  // Re-quote when reserves change, not every time the 30 s poll hands back a new pool object.
+  const reserves = pool?.reserves.join();
   useEffect(() => {
     let live = true;
     const timer = setTimeout(async () => {
@@ -51,7 +53,7 @@ export function StellarLiquidity({ withdraw = false, fixedBand }: { withdraw?: b
       } catch (error) { if (live) setError(error instanceof Error && !error.message.startsWith("Stellar RPC") ? error.message : "The pool could not quote this liquidity request."); }
     }, 350);
     return () => { live = false; clearTimeout(timer); };
-  }, [input, band, withdraw, owner, position, key, pool]);
+  }, [input, band, withdraw, owner, position, key, reserves]);
 
   async function act(trustline?: number) {
     setBusy(true); setError(""); setHash("");

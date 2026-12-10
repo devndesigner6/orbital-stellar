@@ -36,9 +36,10 @@ export function StellarProvider({ children }: { children: React.ReactNode }) {
     const results = await Promise.allSettled([server.getLatestLedger(), poolState(), owner ? walletState(owner) : Promise.resolve(null)]);
     if (current !== generation.current) return;
     const [network, state, balances] = results;
-    setLedger(network.status === "fulfilled" ? network.value.sequence : null);
-    setPool(state.status === "fulfilled" ? state.value : null);
-    setWallet(balances.status === "fulfilled" ? balances.value : null);
+    // Keep the last good reads through a failed poll (a rate limit or RPC blip); the error line says what failed.
+    if (network.status === "fulfilled") setLedger(network.value.sequence);
+    if (state.status === "fulfilled") setPool(state.value);
+    if (balances.status === "fulfilled") setWallet(balances.value);
     setError(network.status === "rejected" ? "Stellar RPC is unavailable. Retrying every 30 seconds." : state.status === "rejected" ? "Pool reserves could not be verified." : balances.status === "rejected" ? "Wallet balances could not be read." : "");
     setLoading(false);
   }, [owner]);
@@ -47,7 +48,8 @@ export function StellarProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void refresh();
-    const timer = setInterval(() => void refresh(), 30_000);
+    // Hidden tabs skip the poll to stay under the public RPC rate limit.
+    const timer = setInterval(() => void (document.hidden || refresh()), 30_000);
     return () => { clearInterval(timer); invalidateReads(); };
   }, [refresh, invalidateReads]);
 
@@ -63,14 +65,14 @@ export function StellarProvider({ children }: { children: React.ReactNode }) {
     if (!owner) throw new Error("Connect your Stellar wallet first.");
     if (active.current) throw new Error("A wallet request is already in progress.");
     active.current = true;
-    try {
-      const hash = await send();
-      const transaction = { hash, owner, action, time: Date.now(), status: "Submitted" };
-      update(transaction);
-      try { update({ ...transaction, status: await receipt(hash) }); } catch { /* The transaction remains submitted while RPC is unavailable. */ }
-      await refresh();
-      return hash;
-    } finally { active.current = false; }
+    let hash: string;
+    // Hold the lock only while the wallet signs and submits, not while waiting for the receipt.
+    try { hash = await send(); } finally { active.current = false; }
+    const transaction = { hash, owner, action, time: Date.now(), status: "Submitted" };
+    update(transaction);
+    try { update({ ...transaction, status: await receipt(hash) }); } catch { /* The transaction remains submitted while RPC is unavailable. */ }
+    await refresh();
+    return hash;
   }
 
   async function link(connector: () => Promise<string>) {

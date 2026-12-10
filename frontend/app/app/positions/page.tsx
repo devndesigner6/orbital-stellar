@@ -16,6 +16,7 @@ export default function PositionsPage() {
   const [busy, setBusy] = useState("");
   const [failure, setFailure] = useState("");
   const [hash, setHash] = useState("");
+  const [connectError, setConnectError] = useState("");
   const holdings = wallet?.holdings ?? [];
   const active = holdings.filter((holding) => holding.r > 0n).length;
 
@@ -34,8 +35,8 @@ export default function PositionsPage() {
     </header>
 
     {error && <p role="alert" className="mb-6" style={{ color: color.error }}>{error}</p>}
-    {!owner && <div className="p-8 sm:p-12" style={{ backgroundColor: color.surface1 }}><p className="text-xl mb-3">Connect your Stellar wallet</p><p className="text-sm mb-6" style={{ color: color.textMuted }}>Your position balances are tied to your account.</p><button onClick={() => void connect()} className="px-5 py-3 text-sm" style={{ backgroundColor: color.textPrimary, color: color.bg }}>Connect Wallet</button></div>}
-    {owner && !wallet && <p role="status" className="py-8" style={{ color: color.textMuted }}>Reading your positions…</p>}
+    {!owner && <div className="p-8 sm:p-12" style={{ backgroundColor: color.surface1 }}><p className="text-xl mb-3">Connect your Stellar wallet</p><p className="text-sm mb-6" style={{ color: color.textMuted }}>Your position balances are tied to your account.</p><button onClick={() => { setConnectError(""); connect().catch((error) => setConnectError(error instanceof Error ? error.message : "Wallet connection failed.")); }} className="px-5 py-3 text-sm" style={{ backgroundColor: color.textPrimary, color: color.bg }}>Connect Wallet</button>{connectError && <p role="alert" className="mt-4 text-sm" style={{ color: color.error }}>{connectError}</p>}</div>}
+    {owner && !wallet && !error && <p role="status" className="py-8" style={{ color: color.textMuted }}>Reading your positions…</p>}
     {wallet && <>
       <div className="mb-10">
         <h2 className="text-xl mb-4">Wallet assets</h2>

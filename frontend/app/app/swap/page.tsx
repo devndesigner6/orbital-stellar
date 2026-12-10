@@ -8,7 +8,7 @@ const BG_MASK =
 
 export default function SwapPage() {
   return (
-    <section className="relative flex-1 flex items-center justify-center py-16">
+    <section className="relative flex-1 flex items-center justify-center">
       {/* ASCII code-field background */}
       <div
         aria-hidden

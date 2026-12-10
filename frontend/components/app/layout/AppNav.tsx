@@ -45,7 +45,7 @@ export function AppNav() {
   return (
     <>
       <nav
-        className="sticky top-0 z-40 flex items-center h-14 px-4 md:px-12 gap-8"
+        className="sticky top-0 z-40 flex items-center h-14 px-4 md:px-12 gap-4 sm:gap-8"
         style={{
           backgroundColor: color.bg,
         }}
@@ -98,7 +98,7 @@ export function AppNav() {
         {/* push everything below to the right end */}
         <div className="flex-1" />
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             onClick={() => setLang(lang === "es" ? "en" : "es")}
             aria-label={lang === "es" ? "Switch to English" : "Cambiar a español"}
@@ -131,7 +131,7 @@ export function AppNav() {
           ) : (<>
             <details className="relative">
               <summary
-                className="flex items-center h-9 px-3 list-none hover:bg-(--color-surface-3) transition-colors"
+                className="flex items-center h-9 px-2 sm:px-3 list-none hover:bg-(--color-surface-3) transition-colors"
                 style={{ backgroundColor: color.surface2, color: color.textPrimary, fontFamily: typography.p2.family, fontSize: typography.p2.size, letterSpacing: "-0.01em", cursor: isPending ? "not-allowed" : "pointer", whiteSpace: "nowrap", pointerEvents: isPending ? "none" : undefined }}
               >
                 Passkey
@@ -161,7 +161,7 @@ export function AppNav() {
                 finally { setPending(false); }
               }}
               disabled={isPending}
-              className="flex items-center h-9 px-4"
+              className="flex items-center h-9 px-3 sm:px-4"
               style={{
                 backgroundColor: color.textPrimary,
                 color: color.bg,
@@ -173,7 +173,7 @@ export function AppNav() {
                 whiteSpace: "nowrap",
               }}
             >
-              {isPending ? t("Connecting…", "Conectando…") : t("Connect Wallet", "Conectar billetera")}
+              {isPending ? t("Connecting…", "Conectando…") : <><span className="sm:hidden">{t("Connect", "Conectar")}</span><span className="hidden sm:inline">{t("Connect Wallet", "Conectar billetera")}</span></>}
             </button>
           </>)}
 
