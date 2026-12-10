@@ -27,9 +27,9 @@ export default function PoolDetailPage() {
       <div className="flex items-start gap-2"><Link href={`/app/pool/${POOL}/add`} className="px-5 py-3 text-sm" style={{ backgroundColor: color.textPrimary, color: color.bg }}>Add liquidity</Link><Link href="/app/swap" className="px-5 py-3 text-sm" style={{ backgroundColor: color.surface2 }}>Swap</Link></div>
     </header>
 
-    <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-px mb-10" style={{ backgroundColor: color.borderSubtle }}>
+    <div className="grid sm:grid-cols-3 lg:grid-cols-6 gap-px mb-10" style={{ backgroundColor: color.borderSubtle }}>
       <div className="p-5" style={{ backgroundColor: color.surface1 }}><p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Active bands</p><p className="font-mono text-xl">{active === undefined ? (error ? "Unavailable" : "Reading…") : `${active} / ${NUM_BANDS}`}</p></div>
-      {TOKENS.map((token, index) => <div key={token.symbol} className="p-5" style={{ backgroundColor: color.surface1 }}><p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>{token.symbol} reserves</p><p className="font-mono text-xl tabular-nums">{pool ? decimal(pool.reserves[index]) : error ? "Unavailable" : "Reading…"}</p></div>)}
+      {TOKENS.map((token, index) => <div key={token.symbol} className="p-5" style={{ backgroundColor: color.surface1 }}><p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}><span className="normal-case">{token.symbol}</span> reserves</p><p className="font-mono text-xl tabular-nums">{pool ? decimal(pool.reserves[index]) : error ? "Unavailable" : "Reading…"}</p></div>)}
       <div className="p-5" style={{ backgroundColor: color.surface1 }}><p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Swap fee</p><p className="font-mono text-xl">{pool ? `${pool.fee / 100} bp` : error ? "Unavailable" : "Reading…"}</p></div>
       <div className="p-5" style={{ backgroundColor: color.surface1 }}><p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: color.textMuted }}>Last read</p><p className="font-mono text-xl">{ledger ? `Ledger ${ledger.toLocaleString()}` : error ? "Unavailable" : "Reading…"}</p></div>
     </div>

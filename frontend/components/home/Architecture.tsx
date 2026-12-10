@@ -4,8 +4,8 @@ import { Emphasized } from "./Emphasized";
 
 const MONO = "var(--font-mono)";
 
-// The deployed Soroban pool settles two issuer-provided assets.
-const TOKENS = ["USDC", "PYUSD"] as const;
+// The deployed Soroban pool settles three issuer-provided assets.
+const TOKENS = ["USDC", "PYUSD", "bUSDC"] as const;
 
 function pairs(toks: readonly string[]): string[] {
   const out: string[] = [];
@@ -66,9 +66,9 @@ export function Architecture() {
             { t: "one contract", v: "on" },
             { t: ".", v: "green" },
             " ",
-            { t: "Two stablecoins", v: "on" },
-            { t: " make ", v: "off" },
-            { t: "one trading pair", v: "on" },
+            { t: "Three stablecoins", v: "on" },
+            { t: " trade as ", v: "off" },
+            { t: "three pairs", v: "on" },
             { t: ".", v: "green" },
             " ",
             { t: "All bands share one torus invariant within ", v: "off" },
@@ -143,7 +143,7 @@ export function Architecture() {
 
         {/* Layer 1: the pair pools */}
         <div className="px-5 pt-6 pb-7">
-          <span style={cap("pools")}>{`// ${PAIRS.length} PAIR · ISSUER ASSET CONTRACTS`}</span>
+          <span style={cap("pools")}>{`// ${PAIRS.length} PAIRS · ISSUER ASSET CONTRACTS`}</span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 mt-4">
             {PAIRS.map((p) => (
               <Box key={p} className="px-3 py-3 text-center">
@@ -257,7 +257,7 @@ export function Architecture() {
                 maxWidth: 640,
               }}
             >
-              The pool holds USDC and PYUSD through their Stellar Asset Contracts. Soroban verifies wallet
+              The pool holds USDC, PYUSD and Blend testnet USDC (bUSDC) through their Stellar Asset Contracts. Soroban verifies wallet
               authorization before token transfers and records the reserve and share balances.
             </p>
           </Box>

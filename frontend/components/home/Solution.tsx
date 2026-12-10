@@ -18,7 +18,7 @@ type Answer = {
 
 const ANSWERS: Answer[] = [
   {
-    n: "01", kind: "GEOMETRY", title: "Spherical", tag: "USDC / PYUSD",
+    n: "01", kind: "GEOMETRY", title: "Spherical", tag: "USDC / PYUSD / bUSDC",
     tex: "\\sum_i (c-x_i)^2 = R^2",
     lede: "Reserves follow a shifted sphere.",
     points: ["The contract quotes trades from current band reserves", "Only the two traded reserve coordinates change", "Integer arithmetic rounds output down"],
@@ -147,7 +147,7 @@ export function Solution() {
           fontFamily={typography.h1.family}
           segments={[
             { t: "One curve", v: "on" }, { t: ". Your choice of depth. ", v: "off" },
-            { t: "USDC and PYUSD", v: "on" }, { t: " trade against the pool's shared reserves. ", v: "off" },
+            { t: "USDC, PYUSD and bUSDC", v: "on" }, { t: " trade against the pool's shared reserves. ", v: "off" },
             { t: "Soroban", v: "on" }, { t: " enforces token transfers, share ownership and minimum outputs.", v: "off" },
           ]}
         />

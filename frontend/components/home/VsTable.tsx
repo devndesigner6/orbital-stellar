@@ -12,7 +12,7 @@ type Row = {
 const ROWS: Row[] = [
   {
     property: "Assets per pool",
-    values: ["2", "2–8 (fixed)", "2–8 (fixed)", "2 deployed (up to 8)"],
+    values: ["2", "2–8 (fixed)", "2–8 (fixed)", "3 deployed (up to 8)"],
     highlights: [false, false, false, true],
   },
   {
@@ -37,7 +37,7 @@ const ROWS: Row[] = [
   },
   {
     property: "Price reference",
-    values: ["TWAP", "Pool-dependent", "Pool-dependent", "Reflector USD feeds"],
+    values: ["TWAP", "Pool-dependent", "Pool-dependent", "Reflector breaker (USDC on Testnet)"],
     highlights: [true, false, true, false],
   },
   {

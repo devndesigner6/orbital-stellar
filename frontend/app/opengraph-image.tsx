@@ -43,7 +43,7 @@ export default function OpengraphImage() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ fontSize: 40, color: "#EDEDED", letterSpacing: "-0.02em", lineHeight: 1.2 }}>
-            USDC and PYUSD. One Soroban pool.
+            USDC, PYUSD and bUSDC. One Soroban pool.
           </div>
           <div style={{ fontSize: 28, color: "#8A8A8A", letterSpacing: "-0.01em", lineHeight: 1.35 }}>
             Concentrated stablecoin liquidity for Stellar, powered by Soroban.
@@ -62,7 +62,7 @@ export default function OpengraphImage() {
           }}
         >
           <div>STELLAR TESTNET · SOROBAN</div>
-          <div>USDC · PYUSD</div>
+          <div>USDC · PYUSD · bUSDC</div>
         </div>
       </div>
     ),

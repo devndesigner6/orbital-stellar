@@ -9,6 +9,8 @@ const CUSTOM_ICONS = new Set(["USDC", "USDT", "DAI", "FRAX"]);
 /** Brand colors, used only by the fallback badge for symbols with no SVG. */
 export const TOKEN_COLORS: Record<string, string> = {
   USDC: "#2775CA",
+  PYUSD: "#0070E0",
+  BUSDC: "#2775CA",
   USDT: "#26A17B",
   DAI: "#F4B731",
   FRAX: "#BFBFBF",
